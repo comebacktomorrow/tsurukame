@@ -60,6 +60,7 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
                               alwaysShowLevel: isFullScreen)
 
     setUpHero(assignment: assignment)
+    addDrawButton()
 
     if hideBackButton {
       backButton.isHidden = true
@@ -174,6 +175,34 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
       info.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
       subjectDetailsView.topAnchor.constraint(equalTo: hero.bottomAnchor, constant: 4),
     ])
+  }
+
+  // FORK-ONLY: drawing (Draw/). Only on a kanji's own page opened by browsing, never from a review
+  // or a lesson, and only when it and a look-alike may be drawn.
+  private func addDrawButton() {
+    guard isFullScreen, subjectDetailsView.isBrowsing, subject.subjectType == .kanji else { return }
+    DrawEngine.shared.findPair(for: subject, services: services) { [weak self] pair in
+      guard let self = self, pair != nil else { return }
+      let button = DrawViewController.pageButton { [weak self] in self?.draw($0) }
+      self.view.addSubview(button)
+      NSLayoutConstraint.activate([
+        button.centerYAnchor.constraint(equalTo: self.backButton.centerYAnchor),
+        button.trailingAnchor.constraint(equalTo: self.view.trailingAnchor, constant: -16),
+      ])
+    }
+  }
+
+  /// Asked again when tapped: on a page left open, a review may have come close since.
+  private func draw(_ button: UIButton) {
+    button.isEnabled = false
+    DrawEngine.shared.findPair(for: subject, services: services) { [weak self, weak button] pair in
+      button?.isEnabled = true
+      guard let pair = pair else {
+        button?.isHidden = true
+        return
+      }
+      self?.present(DrawViewController(pair: pair), animated: true)
+    }
   }
 
   private var subjectTypeName: String {
