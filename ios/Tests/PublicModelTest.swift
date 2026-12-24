@@ -346,6 +346,14 @@ class PublicModelTest: XCTestCase {
     XCTAssertTrue(MeaningModels.footer(sending: false, fetchedData: false, hasData: false)
       .contains("does nothing without the meaning data"))
   }
+
+  func testTheOffRowSpeaksOfAServerOnlyWhereThereIsOne() {
+    let server = "Those few wait for the server"
+    XCTAssertEqual(MeaningModels.offDetail(sending: true, fromServer: false), server)
+    XCTAssertEqual(MeaningModels.offDetail(sending: false, fromServer: true), server)
+    XCTAssertEqual(MeaningModels.offDetail(sending: false, fromServer: false),
+                   "Those few get no label")
+  }
 }
 
 /// Answers for the public server, by byte range.
