@@ -33,7 +33,10 @@ extension TableModelItem {
 }
 
 class TableModelCell: UITableViewCell {
-  weak var baseItem: (any TableModelItem)?
+  // Strong on purpose. A tap can arrive after the table's model has been replaced but before the
+  // table lays out the new one; with a weak reference the item was already gone and the cast in
+  // TypedModelItem crashed. Items only refer to their cells weakly, so this isn't a cycle.
+  var baseItem: (any TableModelItem)?
   weak var tableView: UITableView?
 
   func update() {}

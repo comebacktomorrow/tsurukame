@@ -1,0 +1,41 @@
+// FORK-ONLY. Who this copy of the app belongs to: read by every target, through the project.
+//
+// The values here are the public ones. They build the app for the simulator as it is, with no
+// running tests. To build for your own phone, or to keep the app you already have, copy
+// Local.xcconfig.example to Local.xcconfig beside this file and fill it in. git ignores that file.
+//
+// scripts/bundle-test-plan.sh fails the build when these and the ids don't agree.
+
+// Every target's bundle id starts with this. com.example can't be registered with Apple, so a
+// checkout with no Local.xcconfig can't replace anyone's installed app.
+FORK_BUNDLE_ID = com.example.tsurukame-capture
+// The Apple developer team that signs a build for a phone.
+FORK_TEAM =
+// Your own sink's host name, if it has one: iOS must be told before it lets the app accept that
+// host's own certificate. An address on the local network needs nothing here.
+FORK_SINK_HOST = sink.example.com
+// A folder of your own files, kept out of this repository: the tests that need them read them
+// from here, and are skipped without it.
+FORK_PRIVATE_DIR =
+// The running tests' plan (Capture/TestPlan.swift): a path. With no Local.xcconfig there are no
+// tests. Local.xcconfig must set it, to a plan or to NONE.
+FORK_TEST_PLAN =
+// Which of Apple's services the app uses:
+//   NONE      no iCloud and no web links. For a free Apple account, which can't have either.
+//   STANDARD  as Tsurukame has them: recent mistakes shared between your devices through iCloud, and
+//             links from tsurukame.app. Needs a paid account, as ICLOUD does.
+//   ICLOUD    those, and iCloud as a choice in Capture settings, Sync (Capture/CaptureCloud.swift).
+//             Xcode registers a CloudKit container with your team, named iCloud.<bundle id>. Apple
+//             lets you hide a container but never delete it.
+FORK_APPLE_SERVICES = STANDARD
+// Set by Local.xcconfig alone.
+FORK_LOCAL_SETTINGS = NO
+
+#include? "Local.xcconfig"
+
+// What FORK_APPLE_SERVICES picks. Any other value stops the build (Capture/CaptureCloud.swift).
+FORK_ENTITLEMENTS_NONE = Resources/Tsurukame-NoServices.entitlements
+FORK_ENTITLEMENTS_STANDARD = Resources/Tsurukame.entitlements
+FORK_ENTITLEMENTS_ICLOUD = Resources/Tsurukame-iCloud.entitlements
+FORK_ENTITLEMENTS = $(FORK_ENTITLEMENTS_$(FORK_APPLE_SERVICES))
+SWIFT_ACTIVE_COMPILATION_CONDITIONS = $(inherited) FORK_SERVICES_$(FORK_APPLE_SERVICES)

@@ -53,6 +53,9 @@ class MainWaniKaniTabViewController: UITableViewController {
     view.bounds.width >= kWideDashboardBreakpoint
   }
 
+  /// FORK-ONLY (review stacks, F3): the stack the next "startReviews" segue opens.
+  private var stackToOpen: LeechRules.Stack? // nil: what Start serves
+
   func setup(services: TKMServices, delegate: Delegate?) {
     self.services = services
     self.delegate = delegate
@@ -86,8 +89,17 @@ class MainWaniKaniTabViewController: UITableViewController {
     if services != nil, isWideLayout != isUsingWideHeroLayout,
        services.localCachingClient.getUserInfo() != nil {
       recreateTableModel()
+    } else if let fits = healthKeyFits, fits != (HomeHealth.Key.gap(in: healthKeyWidth) != nil) {
+      recreateTableModel() // FORK-ONLY: the health key now takes one line, or two
     }
   }
+
+  // FORK-ONLY: the room for the graph's health key, and whether it fitted one line when drawn.
+  private var healthKeyWidth: CGFloat {
+    view.bounds.width - 2 * HomeHealth.Key.inset
+  }
+
+  private var healthKeyFits: Bool?
 
   private func updateReadableMargins() {
     if defaultHorizontalMargins == nil {
@@ -128,9 +140,33 @@ class MainWaniKaniTabViewController: UITableViewController {
     selectedSubjectCatalogLevel = -1
     selectedSrsStageCategory = SRSStageCategory.apprentice
 
+    services.localCachingClient.expireReviewCountsForCustody() // FORK-ONLY (F4)
     let lessons = services.localCachingClient.availableLessonCount
-    let reviews = services.localCachingClient.availableReviewCount
-    let recentMistakes = services.localCachingClient.getRecentMistakesCount()
+    // FORK-ONLY (F3): with a stack switched on, the hero's reviews are the Reviews stack's. With
+    // both off, nil, and everything below is as it always was.
+    let stacks = StackQueues.build(services.localCachingClient, store: CaptureStore.shared)
+    // FORK-ONLY (D68): Recovery woven into the main flow counts its open sessions there.
+    let wovenRecovery = stacks?.recoveryServed(with: .reviews,
+                                               placement: CaptureSettings.recoveryPlacement)
+      .count ?? 0
+    var reviews = (stacks?.due.reviews.count ?? services.localCachingClient.availableReviewCount)
+      + wovenRecovery
+    // FORK-ONLY: from 1 February, every stack's due reviews, with a box for each (ReviewBoxes.swift).
+    var boxes = [ReviewBoxes.Box]()
+    if let due = stacks?.due, ReviewBoxes.isOn() {
+      boxes = ReviewBoxes.boxes(reviews: due.reviews.count, leeches: due.leeches.count,
+                                fallen: due.fallen.count, recovery: wovenRecovery)
+      reviews += due.leeches.count + due.fallen.count
+    }
+    // FORK-ONLY (F3, F4): with Fallen on, D26 falls and custody holds are left out of recent
+    // mistakes.
+    let heldFalls = CustodyPlans.heldFromRecentMistakes(store: CaptureStore.shared)
+    var recentMistakes = services.localCachingClient.getRecentMistakesCount()
+    if !heldFalls.isEmpty {
+      let listed = Set(services.localCachingClient.getAllRecentMistakeAssignments()
+        .map { $0.subjectID })
+      recentMistakes = max(0, recentMistakes - listed.intersection(heldFalls).count)
+    }
     let recentLessonCount = services.localCachingClient.recentLessonCount
     let leechCount = services.localCachingClient.leechCount
     let upcomingReviews = services.localCachingClient.upcomingReviews
@@ -150,41 +186,69 @@ class MainWaniKaniTabViewController: UITableViewController {
       hasReviews = reviews > 0
 
       let now = services.dateProvider.now
+      // FORK-ONLY (D67): lessons recommended today; .off unless the Daily review target is set.
+      let pacing = LessonPacing.card(client: services.localCachingClient,
+                                     store: CaptureStore.shared, unlocked: lessons,
+                                     apprentice: apprenticeCount, now: now) { [weak self] in
+        self?.update()
+      }
       if useWideHero {
-        let hero = WideHomeHeroItem(reviewCount: reviews, lessonCount: lessons,
+        let hero = WideHomeHeroItem(reviewCount: reviews, recoveryCount: wovenRecovery,
+                                    lessonCount: lessons,
                                     apprenticeLimitReached: apprenticeLimitReached,
                                     upcomingReviews: upcomingReviews, date: now,
                                     dateProvider: services.dateProvider)
         hero.startReviews = { [unowned self] in self.startReviews() }
+        hero.boxes = boxes // FORK-ONLY
+        hero.openBox = { [unowned self] in self.openBox($0) }
         hero.startLessons = { [unowned self] in self.startLessons() }
         hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
         hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
+        hero.pacing = pacing
         model.add(hero)
       } else {
-        let hero = HomeHeroItem(reviewCount: reviews, lessonCount: lessons,
+        let hero = HomeHeroItem(reviewCount: reviews, recoveryCount: wovenRecovery,
+                                lessonCount: lessons,
                                 apprenticeLimitReached: apprenticeLimitReached,
                                 upcomingReviews: upcomingReviews, date: now,
                                 dateProvider: services.dateProvider)
         hero.startReviews = { [unowned self] in self.startReviews() }
+        hero.boxes = boxes // FORK-ONLY
+        hero.openBox = { [unowned self] in self.openBox($0) }
         hero.startLessons = { [unowned self] in self.startLessons() }
         hero.showLessonPicker = { [unowned self] in self.showLessonPicker() }
         hero.showLessonSettings = { [unowned self] in self.showLessonSettings() }
+        hero.pacing = pacing
         model.add(hero)
       }
+      if let stacks = stacks { addStackRows(model: model, stacks: stacks) }
 
       model.add(section: "Upcoming reviews")
-      model.add(UpcomingReviewsChartItem(reviewComposition: reviewComposition,
-                                         date: now,
-                                         services: services) { [unowned self] in
-          self.showTableForecast()
-        })
+      let upcomingChart = UpcomingReviewsChartItem(reviewComposition: reviewComposition,
+                                                   date: now,
+                                                   services: services) { [unowned self] in
+        self.showTableForecast()
+      }
+      addHealth(to: upcomingChart) // FORK-ONLY
+      model.add(upcomingChart)
       model
         .add(createCurrentLevelReviewTimeItem(services: services,
                                               currentLevelAssignments: currentLevelAssignments))
 
       // Practice sessions over particular sets of items, each shown only when it has some.
-      if recentLessonCount > 0 || recentMistakes > 0 || alreadyPassedButApprenticeCount > 0 ||
-        leechCount > 0 {
+      // FORK-ONLY (F3, D68): leech practice ("Review apprentice leeches", "Review all leeches")
+      // is hidden while the Leeches stack or Recovery is on: practice on a test item taints its
+      // real review. With Fallen on, "Recent mistakes" is Fallen's timing-aware practice, greyed
+      // out with when the next opens when none is ready. Recovery is a review stack, not extra
+      // study (Dave, 2026-12-20).
+      let fallenOn = CaptureSettings.fallenStackOn
+      let leechPracticeHidden = CaptureSettings.recoveryOn
+      let showAllLeeches = leechCount > 0 && !CaptureSettings.leechesOn &&
+        !leechPracticeHidden
+      let showPassedApprentice = alreadyPassedButApprenticeCount > 0 && !fallenOn &&
+        !leechPracticeHidden
+      if fallenOn || recentLessonCount > 0 || recentMistakes > 0 || showPassedApprentice ||
+        showAllLeeches {
         model.add(section: "Extra study")
       }
 
@@ -201,7 +265,9 @@ class MainWaniKaniTabViewController: UITableViewController {
         model.add(recentLessonsItem)
       }
 
-      if recentMistakes > 0 {
+      if fallenOn {
+        addFallenStudyRows(model: model, now: now)
+      } else if recentMistakes > 0 {
         let recentMistakesItem = BasicModelItem(style: .value1,
                                                 title: "Review recent mistakes",
                                                 subtitle: "",
@@ -214,7 +280,7 @@ class MainWaniKaniTabViewController: UITableViewController {
         model.add(recentMistakesItem)
       }
 
-      if alreadyPassedButApprenticeCount > 0 {
+      if showPassedApprentice {
         let alreadyPassedApprenticeItem = BasicModelItem(style: .value1,
                                                          title: "Review apprentice leeches",
                                                          subtitle: "",
@@ -228,7 +294,7 @@ class MainWaniKaniTabViewController: UITableViewController {
         model.add(alreadyPassedApprenticeItem)
       }
 
-      if leechCount > 0 {
+      if showAllLeeches {
         let allLeechItem = BasicModelItem(style: .value1,
                                           title: "Review all leeches",
                                           subtitle: "",
@@ -299,6 +365,8 @@ class MainWaniKaniTabViewController: UITableViewController {
             self.startBurnedItemReviews()
           })
       }
+      // FORK-ONLY (D68): every unburned leech, for browsing, beside Burned.
+      if category == SRSStageCategory.burned { addLeechesList(model: model) }
     }
 
     if Settings.allowExcludeItems {
@@ -362,6 +430,25 @@ class MainWaniKaniTabViewController: UITableViewController {
 
       items = sortReviewItems(items: items, services: services)
 
+      // FORK-ONLY (F3): with a stack switched on, open the one chosen, in its order and batch.
+      let chosen = stackToOpen
+      stackToOpen = nil
+      if let stacks = StackQueues.build(services.localCachingClient, store: CaptureStore.shared,
+                                        items: items) {
+        let vc = segue.destination as! ReviewContainerViewController
+        if chosen == nil, ReviewBoxes.isOn() { // Start all
+          let all = ReviewBoxes.startAll(stacks.due, sorted: items)
+          if all.items.isEmpty { return }
+          vc.setup(services: services, items: all.items, reviewStacks: all.stacks)
+          return
+        }
+        let stack = chosen ?? .reviews
+        items = StackQueues.opening(stack, of: stacks.due[stack])
+        if items.isEmpty { return }
+        vc.setup(services: services, items: items, reviewStack: stack)
+        return
+      }
+
       if Settings.reviewItemsLimitEnabled && items.count > Settings.reviewItemsLimit {
         print("Truncating \(items.count) review items to \(Settings.reviewItemsLimit)")
         items = Array(items[0 ..< Int(Settings.reviewItemsLimit)])
@@ -372,15 +459,19 @@ class MainWaniKaniTabViewController: UITableViewController {
 
     case .startRecentMistakeReviews:
       let assignments = services.localCachingClient.getAllRecentMistakeAssignments()
+      // FORK-ONLY (F3, F4): with Fallen on, D26 falls and custody holds are left out.
+      let held = CustodyPlans.heldFromRecentMistakes(store: CaptureStore.shared)
       let items = ReviewItem.readyForRecentMistakesReview(assignments: assignments,
                                                           localCachingClient: services
-                                                            .localCachingClient).shuffled()
+                                                            .localCachingClient)
+        .filter { !held.contains($0.assignment.subjectID) }.shuffled()
       if items.count == 0 {
         return
       }
 
       let vc = segue.destination as! ReviewContainerViewController
-      vc.setup(services: services, items: items, isPracticeSession: true)
+      vc.setup(services: services, items: items, isPracticeSession: true,
+               reviewKind: .recentMistakes)
 
     case .startRecentLessonReviews:
       let assignments = services.localCachingClient.getAllRecentLessonAssignments()
@@ -392,7 +483,8 @@ class MainWaniKaniTabViewController: UITableViewController {
       }
 
       let vc = segue.destination as! ReviewContainerViewController
-      vc.setup(services: services, items: items, isPracticeSession: true)
+      vc.setup(services: services, items: items, isPracticeSession: true,
+               reviewKind: .recentLessons)
 
     case .startAlreadyPassedApprenticeReviews:
       // load apprentice items, then keep the ones that have been passed.
@@ -406,7 +498,8 @@ class MainWaniKaniTabViewController: UITableViewController {
       }
 
       let vc = segue.destination as! ReviewContainerViewController
-      vc.setup(services: services, items: items, isPracticeSession: true)
+      vc.setup(services: services, items: items, isPracticeSession: true,
+               reviewKind: .passedApprentice)
 
     case .startAllLeechReviews:
       let leechItems = services.localCachingClient.getAllLeeches()
@@ -418,7 +511,8 @@ class MainWaniKaniTabViewController: UITableViewController {
       }
 
       let vc = segue.destination as! ReviewContainerViewController
-      vc.setup(services: services, items: items, isPracticeSession: true)
+      vc.setup(services: services, items: items, isPracticeSession: true,
+               reviewKind: .leeches)
 
     case .startBurnedItemReviews:
       let vc = segue.destination as! BurnedReviewFiltersViewController
@@ -510,7 +604,36 @@ class MainWaniKaniTabViewController: UITableViewController {
   }
 
   @objc func startReviews() {
-    perform(segue: StoryboardSegue.Main.startReviews, sender: self)
+    serve(nil)
+  }
+
+  /// FORK-ONLY: what the card's Start serves (`stack` nil: from 1 February, every stack), or its
+  /// Standard box (`.reviews`): Recovery, then owed practice, then the due reviews.
+  private func serve(_ stack: LeechRules.Stack?) {
+    stackToOpen = stack
+    // FORK-ONLY (D68): with Recovery woven into the main flow, its open sessions come first and
+    // the reviews follow straight on. Owed Fallen practice whose window is open goes in between
+    // (Dave, 2026-12-21): served from D26's first day, and counted nowhere.
+    guard let stacks = StackQueues.build(services.localCachingClient, store: CaptureStore.shared)
+    else {
+      if services.localCachingClient.availableReviewCount > 0 {
+        perform(segue: StoryboardSegue.Main.startReviews, sender: self)
+      }
+      return
+    }
+    let woven = stacks.recoveryServed(with: .reviews, placement: CaptureSettings.recoveryPlacement)
+    let all = stack == nil && ReviewBoxes.isOn()
+    let nothingDue = stacks.due.reviews.isEmpty &&
+      (!all || stacks.due.leeches.isEmpty && stacks.due.fallen.isEmpty)
+    let openReviews: (() -> Void)? = nothingDue ? nil : { [weak self] in
+      self?.stackToOpen = stack
+      self?.perform(segue: StoryboardSegue.Main.startReviews, sender: self)
+    }
+    if woven.isEmpty, stacks.reinforcements.isEmpty {
+      openReviews?()
+    } else {
+      startRun(recovery: woven, owed: stacks.reinforcements, then: openReviews)
+    }
   }
 
   @objc func startLessons() {
@@ -591,22 +714,27 @@ private func wideHeroCaptionText(_ text: String, color: UIColor) -> NSAttributed
 // banners aren't stretched full-width and more of the dashboard fits above the fold.
 private class WideHomeHeroItem: TableModelItem {
   let reviewCount: Int
+  let recoveryCount: Int // FORK-ONLY: as in HomeHeroItem
+  var boxes = [ReviewBoxes.Box]() // FORK-ONLY: as in HomeHeroItem
+  var openBox: ((LeechRules.Stack) -> Void)?
   let lessonCount: Int
   let apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?
   let nextReviewDate: Date?
   let nextReviewCount: Int
   let dateProvider: DateProvider
+  var pacing: LessonPacing.Card? // FORK-ONLY (D67): as in HomeHeroItem
 
   var startReviews: (() -> Void)?
   var startLessons: (() -> Void)?
   var showLessonPicker: (() -> Void)?
   var showLessonSettings: (() -> Void)?
 
-  init(reviewCount: Int, lessonCount: Int,
+  init(reviewCount: Int, recoveryCount: Int, lessonCount: Int,
        apprenticeLimitReached: HomeHeroItem.ApprenticeLimitReached?,
        upcomingReviews: [Int], date: Date,
        dateProvider: DateProvider = SystemDateProvider()) {
     self.reviewCount = reviewCount
+    self.recoveryCount = recoveryCount
     self.lessonCount = lessonCount
     self.apprenticeLimitReached = apprenticeLimitReached
     self.dateProvider = dateProvider
@@ -632,6 +760,7 @@ private class WideHomeHeroCell: TableModelCell {
   private let reviewsCard = WideHomeReviewsCard()
   private let caughtUpCard = WideHomeCaughtUpCard()
   private let lessonsCard = WideHomeLessonsCard()
+  private var height: NSLayoutConstraint!
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -652,12 +781,13 @@ private class WideHomeHeroCell: TableModelCell {
     stack.translatesAutoresizingMaskIntoConstraints = false
     contentView.addSubview(stack)
 
+    height = stack.heightAnchor.constraint(equalToConstant: kWideHeroCardHeight)
     NSLayoutConstraint.activate([
       stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
       stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
       stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
       stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
-      stack.heightAnchor.constraint(equalToConstant: kWideHeroCardHeight),
+      height,
     ])
   }
 
@@ -672,12 +802,19 @@ private class WideHomeHeroCell: TableModelCell {
     let hasReviews = item.reviewCount > 0
     reviewsCard.isHidden = !hasReviews
     caughtUpCard.isHidden = hasReviews
+    reviewsCard.recovery = item.recoveryCount
     reviewsCard.count = item.reviewCount
+    showBoxes()
     caughtUpCard.setNextReview(date: item.nextReviewDate,
                                count: item.nextReviewCount,
                                dateProvider: item.dateProvider)
 
     lessonsCard.count = item.lessonCount
+    if let pacing = item.pacing, pacing.headline != .off {
+      lessonsCard.setPacing(pacing)
+      return
+    }
+    lessonsCard.clearPacing()
     if let limit = item.apprenticeLimitReached {
       lessonsCard.detail = "paused (\(limit.count)/\(limit.limit) Apprentice)"
     } else {
@@ -685,13 +822,26 @@ private class WideHomeHeroCell: TableModelCell {
     }
     lessonsCard.setEnabled(item.lessonCount > 0 && item.apprenticeLimitReached == nil)
   }
+
+  /// FORK-ONLY: the card's boxes, which make the row taller.
+  private func showBoxes() {
+    height.constant = kWideHeroCardHeight +
+      (item.boxes.isEmpty ? 0 : ReviewBoxesRow.height + ReviewBoxesRow.bottom)
+    reviewsCard.boxes.show(item.boxes) { [weak self] in self?.item.openBox?($0) }
+    reviewsCard.boxesChanged()
+  }
 }
 
 private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
+  /// FORK-ONLY: the Recovery sessions in `count`; set before it.
+  var recovery = 0
+
   var count = 0 {
     didSet {
-      countLabel.text = "\(count)"
-      accessibilityLabel = "Start \(count) reviews"
+      countLabel.text = StackScreens.countText(reviews: count, recovery: recovery)
+      accessibilityLabel = recovery > 0
+        ? "Start \(count - recovery) reviews and \(recovery) recovery"
+        : "Start \(count) reviews"
     }
   }
 
@@ -700,6 +850,10 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
   private let countLabel = UILabel()
   private let readyLabel = UILabel()
   private let startPill = UIView()
+  private let startLabel = UILabel()
+  /// FORK-ONLY: a box per stack under the rest of the card, from 1 February (ReviewBoxes.swift).
+  let boxes = ReviewBoxesRow()
+  private var topBottom: NSLayoutConstraint!
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -733,7 +887,6 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
     startPill.backgroundColor = TKMStyle.Color.onNight
     startPill.layer.cornerRadius = 12
     startPill.layer.cornerCurve = .continuous
-    let startLabel = UILabel()
     startLabel.text = "Start"
     startLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
     startLabel.textColor = TKMStyle.Color.night
@@ -752,16 +905,23 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
       view.isUserInteractionEnabled = false
       addSubview(view)
     }
+    // What the card held before the boxes stays in its top part, above them.
+    let top = UILayoutGuide()
+    addLayoutGuide(top)
+    topBottom = top.bottomAnchor.constraint(equalTo: bottomAnchor)
+    boxes.pin(to: self)
     NSLayoutConstraint.activate([
+      top.topAnchor.constraint(equalTo: topAnchor),
+      topBottom,
       waves.leadingAnchor.constraint(equalTo: leadingAnchor),
       waves.trailingAnchor.constraint(equalTo: trailingAnchor),
       waves.bottomAnchor.constraint(equalTo: bottomAnchor),
       waves.heightAnchor.constraint(equalToConstant: 52),
       text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
-      text.centerYAnchor.constraint(equalTo: centerYAnchor),
+      text.centerYAnchor.constraint(equalTo: top.centerYAnchor),
       text.trailingAnchor.constraint(lessThanOrEqualTo: startPill.leadingAnchor, constant: -12),
       startPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-      startPill.centerYAnchor.constraint(equalTo: centerYAnchor),
+      startPill.centerYAnchor.constraint(equalTo: top.centerYAnchor),
       startPill.heightAnchor.constraint(equalToConstant: kWideHeroButtonHeight),
       pillContent.leadingAnchor.constraint(equalTo: startPill.leadingAnchor, constant: 16),
       pillContent.trailingAnchor.constraint(equalTo: startPill.trailingAnchor, constant: -16),
@@ -774,6 +934,19 @@ private class WideHomeReviewsCard: UIControl, UIPointerInteractionDelegate {
   @available(*, unavailable)
   required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  /// FORK-ONLY: with boxes, the card is a button to start everything and one per box.
+  func boxesChanged() {
+    let on = !boxes.isHidden
+    topBottom.constant = on ? -(ReviewBoxesRow.height + ReviewBoxesRow.bottom) : 0
+    startLabel.text = on ? "Start all" : "Start"
+    isAccessibilityElement = !on
+    startPill.isAccessibilityElement = on
+    startPill.accessibilityTraits = .button
+    startPill.accessibilityLabel = on ? accessibilityLabel?
+      .replacingOccurrences(of: "Start ", with: "Start all, ") : nil
+    accessibilityElements = on ? [startPill] + boxes.arrangedSubviews : nil
   }
 
   override var isHighlighted: Bool {
@@ -995,6 +1168,42 @@ private class WideHomeLessonsCard: UIView {
     startButton.isEnabled = enabled
   }
 
+  // FORK-ONLY (D67): the pacing headline, as on the phone's card.
+  private var pacingLabel: String?
+  private lazy var prominentStart = startButton.configuration
+
+  func clearPacing() {
+    pacingLabel = nil
+    captionLabel.attributedText = wideHeroCaptionText("LESSONS", color: TKMStyle.Color.grey33)
+    startButton.configuration = prominentStart
+    countLabel.textColor = TKMStyle.Color.label
+    detailLabel.isHidden = false
+    startButton.isHidden = false
+    pickButton.isHidden = false
+  }
+
+  func setPacing(_ card: LessonPacing.Card) {
+    _ = prominentStart
+    pacingLabel = card.accessibilityLabel
+    captionLabel.attributedText = wideHeroCaptionText(card.caption, color: TKMStyle.Color.grey33)
+    countLabel.text = card.big
+    countLabel.textColor = card.showsButtons ? TKMStyle.Color.label : TKMStyle.Color.grey33
+    detailLabel.text = card.detail
+    detailLabel.isHidden = card.detail == nil
+    pickButton.isHidden = !card.showsButtons
+    startButton.isHidden = !card.showsButtons
+    var config = prominentStart
+    if !card.startProminent {
+      config?.baseBackgroundColor = TKMStyle.Color.background
+      config?.baseForegroundColor = TKMStyle.Color.label
+      config?.background.strokeWidth = 1
+      config?.background.strokeColor = TKMStyle.Color.grey80
+    }
+    startButton.configuration = config
+    setEnabled(card.buttonsEnabled)
+    updateAccessibility()
+  }
+
   override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
     super.traitCollectionDidChange(previousTraitCollection)
     updateColors()
@@ -1005,6 +1214,277 @@ private class WideHomeLessonsCard: UIView {
   }
 
   private func updateAccessibility() {
-    textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), \(detail)"
+    textAccessibilityElement?.accessibilityLabel = pacingLabel ?? "Lessons: \(count), \(detail)"
+  }
+}
+
+// MARK: - FORK-ONLY: the upcoming graph by health (HomeHealth.swift)
+
+private extension MainWaniKaniTabViewController {
+  /// The graph's health view and the bar that flips to it, from 11 January 2027. The grades are
+  /// worked out again behind every draw, and the screen is drawn once more only if they changed.
+  func addHealth(to chart: UpcomingReviewsChartItem) {
+    guard HomeHealth.isOn() else { return }
+    chart.health = HomeHealth.state(chart.reviewComposition)
+    chart.graph = CaptureSettings.homeGraph
+    chart.keyWidth = healthKeyWidth
+    healthKeyFits = HomeHealth.Key.gap(in: healthKeyWidth) != nil
+    chart.flip = { [weak self] in
+      CaptureSettings.homeGraph = CaptureSettings.homeGraph == .health ? .level : .health
+      self?.update()
+    }
+    HomeHealth.refresh(chart.reviewComposition, client: services.localCachingClient,
+                       store: CaptureStore.shared) { [weak self] in self?.update() }
+  }
+}
+
+// MARK: - FORK-ONLY: the review stacks (F3)
+
+private extension MainWaniKaniTabViewController {
+  /// Under the hero, one row per stack switched on: Fallen and Leeches. With Reviews above them,
+  /// the main screen has at most three stacks. Fallen's number is its due reviews; a tap opens any
+  /// owed practice first (`fallenOpening`), which no count mentions (Dave, 2026-12-21).
+  func addStackRows(model: MutableTableModel, stacks: StackQueues) {
+    let recoveryOwn = CaptureSettings.recoveryPlacement == .own
+    // The boxes in the card take the place of the rows for Fallen and Leeches.
+    let boxes = ReviewBoxes.isOn()
+    let fallenOn = CaptureSettings.fallenStackOn && !boxes
+    let leechesOn = CaptureSettings.leechesOn && !boxes
+    guard fallenOn || leechesOn || recoveryOwn else { return }
+    model.add(section: "Review stacks")
+    if recoveryOwn {
+      let recovery = BasicModelItem(style: .value1, title: "Recovery", subtitle: "",
+                                    accessoryType: .disclosureIndicator) { [unowned self] in
+        self.startRecoveryStack()
+      }
+      _ = setTableViewCellCount(recovery, count: stacks.custody.count)
+      model.add(recovery)
+    }
+    if fallenOn {
+      let fallen = BasicModelItem(style: .value1, title: "Fallen", subtitle: "",
+                                  accessoryType: .disclosureIndicator) { [unowned self] in
+        self.openFallen()
+      }
+      _ = setTableViewCellCount(fallen, count: stacks.due.fallen.count)
+      model.add(fallen)
+    }
+    if leechesOn {
+      let leeches = BasicModelItem(style: .value1, title: "Leeches", subtitle: "",
+                                   accessoryType: .disclosureIndicator) { [unowned self] in
+        self.startStack(.leeches)
+      }
+      _ = setTableViewCellCount(leeches, count: stacks.due.leeches.count)
+      if !CaptureSettings.showLeechesCount { leeches.subtitle = "" }
+      model.add(leeches)
+    }
+  }
+
+  /// The All leeches list under All levels, just above Burned (D68, named in D70): every unburned
+  /// item whose leech
+  /// score is 1 or more, whatever the stack switches say. Shown whenever there is one.
+  func addLeechesList(model: MutableTableModel) {
+    let count = StackListViewController.everyLeechList(services.localCachingClient).count
+    guard count > 0 else { return }
+    let item = BasicModelItem(style: .value1, title: "All leeches", subtitle: "",
+                              accessoryType: .disclosureIndicator) { [unowned self] in
+      let vc = StackListViewController(style: .insetGrouped)
+      vc.setup(services: self.services, stack: .leeches, everyLeech: true)
+      self.navigationController?.pushViewController(vc, animated: true)
+    }
+    _ = setTableViewCellCount(item, count: count)
+    model.add(item)
+  }
+
+  /// Extra study with Fallen on: "Recent mistakes" starts the reinforcement open now (soonest
+  /// closing first). With nothing ready it is greyed out, with when the next opens.
+  func addFallenStudyRows(model: MutableTableModel, now: Date) {
+    guard let store = CaptureStore.shared else { return }
+    let rows: [(String, StackScreens.StudyRow, () -> Void)] = [
+      ("Recent mistakes", StackScreens.practiceRow(store.owedPlans(), now: now), {
+        [unowned self] in
+        guard let plan = Reinforcement.offered(store: store)
+          .min(by: { $0.closesAt < $1.closesAt }) else { return self.update() }
+        self.startReinforcement(planId: plan.planId)
+      }),
+    ]
+    for (title, row, start) in rows {
+      // Nothing ready: greyed out, no chevron, and a tap does nothing.
+      let item = BasicModelItem(style: .value1, title: title, subtitle: row.detail(now: now),
+                                accessoryType: row.ready > 0 ? .disclosureIndicator : .none,
+                                tapHandler: start)
+      item.isEnabled = row.ready > 0
+      model.add(item)
+    }
+  }
+
+  /// A tap on Fallen, read against the queue as it is now: reinforcement first, then the reviews.
+  func openFallen() {
+    switch StackQueues.build(services.localCachingClient, store: CaptureStore.shared)?
+      .fallenOpening {
+    case let .practice(planId)?: startReinforcement(planId: planId)
+    case .reviews?: startStack(.fallen)
+    default: update()
+    }
+  }
+
+  /// A tap on a box in the Reviews card: that stack alone. Fallen's owed practice comes before its
+  /// reviews, in one run.
+  func openBox(_ stack: LeechRules.Stack) {
+    switch stack {
+    case .reviews: serve(.reviews)
+    case .leeches: startStack(.leeches)
+    case .fallen:
+      guard let stacks = StackQueues.build(services.localCachingClient, store: CaptureStore.shared)
+      else { return update() }
+      if stacks.reinforcements.isEmpty { return startStack(.fallen) }
+      startRun(recovery: [], owed: stacks.reinforcements,
+               then: stacks.due.fallen.isEmpty ? nil : { [weak self] in self?.startStack(.fallen) })
+    }
+  }
+
+  func startStack(_ stack: LeechRules.Stack) {
+    stackToOpen = stack
+    perform(segue: StoryboardSegue.Main.startReviews, sender: self)
+  }
+
+  /// An offered reinforcement: typed recall of the failed sides, through F2's runner, its
+  /// plan-outcome written when the session closes.
+  func startReinforcement(planId: String) {
+    guard let store = CaptureStore.shared,
+          let plan = Reinforcement.offered(store: store).first(where: { $0.planId == planId }),
+          let subject = services.localCachingClient.getSubject(id: plan.subjectId) else {
+      update()
+      return
+    }
+    let session = reinforcementSession(plan, subject: subject, store: store)
+    let nav = UINavigationController(rootViewController: session)
+    nav.modalPresentationStyle = .fullScreen
+    present(nav, animated: true)
+  }
+
+  func reinforcementSession(_ plan: CaptureStore.Plan, subject: TKMSubject,
+                            store: CaptureStore) -> PracticeSessionViewController {
+    let practice = PracticePlan(planId: plan.planId, subjectId: plan.subjectId,
+                                failedSides: plan.axes
+                                  .map { $0 == "reading" ? .reading : .meaning },
+                                steps: [])
+    let session = PracticeSessionViewController(services: services,
+                                                index: PracticeIndex(subjects: [subject],
+                                                                     learnt: []),
+                                                plan: practice,
+                                                seed: UInt64.random(in: .min ... .max))
+    session.navigationItem.title = "Recent mistakes · practice"
+    session.onEnd = { [weak self] outcome, sessionId, answered in
+      Reinforcement.sessionEnded(plan, outcome: outcome, sessionId: sessionId,
+                                 answered: answered, store: store)
+      self?.update()
+    }
+    return session
+  }
+
+  /// The Recovery row (Recovery as its own stack): every session open now, one after another,
+  /// then home.
+  func startRecoveryStack() {
+    guard let store = CaptureStore.shared else { return update() }
+    let open = CustodyPlans.openSessions(CustodyPlans.states(store: store))
+    guard !open.isEmpty else { return update() }
+    startRun(recovery: open, owed: [], then: nil)
+  }
+
+  /// The practice served like reviews (D68), one item after another on the review screen, the bar
+  /// showing the whole run, then `then` (the reviews) or home. First Recovery's open sessions
+  /// (F4), each the v1 family rule's chosen step, then typed recall of the failed sides; a session
+  /// done is kept and sent as a plan-outcome, and the plans are fetched again once it has been
+  /// pushed. Then `owed`, D26's reinforcement (typed recall only), soonest-closing first, one
+  /// whose window has closed by its turn passed over. Closing a session ends the run; a session
+  /// not finished counts nothing. Recovery's practice index decodes every subject, so it is built
+  /// off the main thread.
+  func startRun(recovery states: [CustodyPlans.State], owed: [CaptureStore.Plan],
+                then: (() -> Void)?) {
+    guard let store = CaptureStore.shared, !(states.isEmpty && owed.isEmpty) else {
+      return update()
+    }
+    let services = self.services!
+    let cache = services.localCachingClient!
+    DispatchQueue.global(qos: .userInitiated).async {
+      let index = states.isEmpty ? nil : PracticeIndex.learner(cache, store: store)
+      let runs = states.compactMap { state -> (CustodyPlans.State, PracticePlan)? in
+        guard let index = index else { return nil }
+        let plan = CustodyPlans.practicePlan(state, index: index)
+        return index.subject(plan.subjectId) == nil ? nil : (state, plan)
+      }
+      let extra = owed.compactMap { plan in
+        cache.getSubject(id: plan.subjectId).map { (plan, $0) }
+      }
+      DispatchQueue.main.async { [weak self] in
+        guard let self = self else { return }
+        guard !(runs.isEmpty && extra.isEmpty) else {
+          // Nothing here can be shown: straight to the reviews.
+          return then.map { $0() } ?? self.update()
+        }
+        if !runs.isEmpty { CustodyPlans.sitting = [] }
+        let total = runs.reduce(0) { $0 + $1.1.steps.count + $1.1.failedSides.count }
+          + extra.reduce(0) { $0 + $1.0.axes.count }
+        var before = 0
+        var sessions = [(vc: PracticeSessionViewController, offered: () -> Bool)]()
+        for (state, plan) in runs {
+          let session = PracticeSessionViewController(services: services, index: index!,
+                                                      plan: plan,
+                                                      seed: UInt64.random(in: .min ... .max))
+          session.navigationItem.title = "Recovery"
+          session.runProgress = (before, total)
+          before += plan.steps.count + plan.failedSides.count
+          var wrote = false
+          session.onEnd = { [weak self] outcome, sessionId, _ in
+            wrote = CustodyPlans.sessionEnded(state, outcome: outcome, sessionId: sessionId,
+                                              store: store) != nil
+            if outcome.done {
+              let result = CustodyPlans.SessionResult(outcome).rawValue
+              CustodyPlans.sitting.append(StackScreens.RecoveryWorked(subjectId: state.subjectId,
+                                                                      results: state.results +
+                                                                        [result]))
+            }
+            self?.update()
+          }
+          session.afterPush = {
+            if wrote { CustodyPlans.refresh(force: true) }
+          }
+          sessions.append((session, { true }))
+        }
+        for (plan, subject) in extra {
+          let session = self.reinforcementSession(plan, subject: subject, store: store)
+          session.runProgress = (before, total)
+          session.typedIsPractice = true
+          before += plan.axes.count
+          sessions.append((session, {
+            Reinforcement.offered(store: store).contains { $0.planId == plan.planId }
+          }))
+        }
+        for (i, session) in sessions.enumerated() {
+          session.vc.onDone = { [weak self] done in
+            if let next = sessions[(i + 1)...].first(where: { $0.offered() }) {
+              done.navigationController?.setViewControllers([next.vc], animated: true)
+            } else if let then = then {
+              // The reviews open underneath, then the run slides away over them: no glimpse of
+              // the main screen in between (Dave, 2026-12-21).
+              then()
+              done.dismiss(animated: true) { self?.update() }
+            } else if runs.isEmpty {
+              done.dismiss(animated: true) { self?.update() }
+            } else {
+              // No reviews follow: the run ends on the review summary, with only its Recovery
+              // block (Dave, 2026-12-21).
+              let summary = StoryboardScene.ReviewSummary.initialScene.instantiate()
+              summary.setup(services: services, items: [])
+              done.navigationController?.setViewControllers([summary], animated: true)
+              self?.update()
+            }
+          }
+        }
+        let nav = UINavigationController(rootViewController: sessions[0].vc)
+        nav.modalPresentationStyle = .fullScreen
+        self.present(nav, animated: true)
+      }
+    }
   }
 }

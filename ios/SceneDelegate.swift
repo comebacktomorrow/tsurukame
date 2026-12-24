@@ -76,6 +76,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
     // The app was launched by opening a link or continuing an activity, which arrive here instead
     // of in the scene delegate methods below.
     for context in connectionOptions.urlContexts {
+      // FORK-ONLY: stage 7
+      if CapturePairing.handle(context.url, window: window,
+                               importPage: CaptureSettingsViewController.importPage) { continue }
       _ = handleApplink(url: context.url)
     }
     if let userActivity = connectionOptions.userActivities.first {
@@ -120,6 +123,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
 
   func scene(_: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
     for context in URLContexts {
+      // FORK-ONLY: stage 7
+      if CapturePairing.handle(context.url, window: window,
+                               importPage: CaptureSettingsViewController.importPage) { continue }
       _ = handleApplink(url: context.url)
     }
   }
@@ -148,7 +154,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
       if services.localCachingClient.availableReviewCount > 0 {
         // If the user has 0 reviews proceed to the main view controller. If they have
         // 1+ reviews then launch directly into reviews.
-        mainVC.perform(segue: StoryboardSegue.Main.startReviews)
+        mainVC.startReviews() // FORK-ONLY: with what Start serves, Recovery first
       }
     } else if userActivityType == SiriShortcutHelper.ShortcutType.lessons.rawValue {
       if services.localCachingClient.availableLessonCount > 0 {
@@ -332,7 +338,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate, LoginViewControllerDele
       if let splitVC = mainSplitViewController {
         splitVC.startReviews()
       } else {
-        mainVC.perform(segue: StoryboardSegue.Main.startReviews)
+        mainVC.startReviews() // FORK-ONLY: with what Start serves, Recovery first
       }
     case "lessons":
       if let splitVC = mainSplitViewController {

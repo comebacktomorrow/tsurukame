@@ -24,6 +24,11 @@ class HomeHeroItem: TableModelItem {
   }
 
   let reviewCount: Int
+  // FORK-ONLY: how many of reviewCount are Recovery sessions, shown as "26+4".
+  let recoveryCount: Int
+  // FORK-ONLY: a box per stack, inside the card (ReviewBoxes.swift). None before 1 February.
+  var boxes = [ReviewBoxes.Box]()
+  var openBox: ((LeechRules.Stack) -> Void)?
   let lessonCount: Int
   // Non-nil when lessons are paused because the user's Apprentice count reached their limit.
   let apprenticeLimitReached: ApprenticeLimitReached?
@@ -31,15 +36,19 @@ class HomeHeroItem: TableModelItem {
   let nextReviewDate: Date?
   let nextReviewCount: Int
   let dateProvider: DateProvider
+  // FORK-ONLY (D67): lessons recommended today. nil, or headline .off, and the card is as it was.
+  var pacing: LessonPacing.Card?
 
   var startReviews: (() -> Void)?
   var startLessons: (() -> Void)?
   var showLessonPicker: (() -> Void)?
   var showLessonSettings: (() -> Void)?
 
-  init(reviewCount: Int, lessonCount: Int, apprenticeLimitReached: ApprenticeLimitReached?,
+  init(reviewCount: Int, recoveryCount: Int = 0, lessonCount: Int,
+       apprenticeLimitReached: ApprenticeLimitReached?,
        upcomingReviews: [Int], date: Date, dateProvider: DateProvider = SystemDateProvider()) {
     self.reviewCount = reviewCount
+    self.recoveryCount = recoveryCount
     self.lessonCount = lessonCount
     self.apprenticeLimitReached = apprenticeLimitReached
     self.dateProvider = dateProvider
@@ -86,6 +95,7 @@ class HomeHeroCell: TableModelCell {
   private let reviewsCard = HomeReviewsCard()
   private let caughtUpRow = HomeCaughtUpRow()
   private let lessonsCard = HomeLessonsCard()
+  private var reviewsHeight: NSLayoutConstraint!
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -108,12 +118,13 @@ class HomeHeroCell: TableModelCell {
     stack.translatesAutoresizingMaskIntoConstraints = false
     contentView.addSubview(stack)
 
+    reviewsHeight = reviewsCard.heightAnchor.constraint(equalToConstant: kReviewsCardHeight)
     NSLayoutConstraint.activate([
       stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 4),
       stack.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
       stack.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
       stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -4),
-      reviewsCard.heightAnchor.constraint(equalToConstant: kReviewsCardHeight),
+      reviewsHeight,
       caughtUpRow.heightAnchor.constraint(equalToConstant: kCaughtUpRowHeight),
       lessonsCard.heightAnchor.constraint(equalToConstant: kLessonsCardHeight),
     ])
@@ -131,13 +142,21 @@ class HomeHeroCell: TableModelCell {
     let hasReviews = item.reviewCount > 0
     reviewsCard.isHidden = !hasReviews
     caughtUpRow.isHidden = hasReviews
+    reviewsCard.recovery = item.recoveryCount
     reviewsCard.count = item.reviewCount
+    // FORK-ONLY
+    reviewsHeight.constant = item.boxes.isEmpty ? kReviewsCardHeight
+      : 100 + ReviewBoxesRow.height + ReviewBoxesRow.bottom
+    reviewsCard.boxes.show(item.boxes) { [weak self] in self?.$item?.openBox?($0) }
+    reviewsCard.boxesChanged()
     caughtUpRow.setNextReview(date: item.nextReviewDate,
                               count: item.nextReviewCount,
                               dateProvider: item.dateProvider)
 
     lessonsCard.count = item.lessonCount
-    if let limitReached = item.apprenticeLimitReached {
+    if let pacing = item.pacing, pacing.headline != .off {
+      lessonsCard.setPacing(pacing)
+    } else if let limitReached = item.apprenticeLimitReached {
       lessonsCard.setLimitReached(apprenticeCount: limitReached.count,
                                   limit: limitReached.limit)
     } else {
@@ -150,10 +169,15 @@ class HomeHeroCell: TableModelCell {
 // The night-indigo card with the number of reviews available and a Start pill. The whole card
 // is one button.
 private class HomeReviewsCard: UIControl {
+  /// FORK-ONLY: the Recovery sessions in `count`; set before it.
+  var recovery = 0
+
   var count = 0 {
     didSet {
-      countLabel.text = "\(count)"
-      accessibilityLabel = "Start \(count) reviews"
+      countLabel.text = StackScreens.countText(reviews: count, recovery: recovery)
+      accessibilityLabel = recovery > 0
+        ? "Start \(count - recovery) reviews and \(recovery) recovery"
+        : "Start \(count) reviews"
     }
   }
 
@@ -163,6 +187,10 @@ private class HomeReviewsCard: UIControl {
   private let countLabel = UILabel()
   private let readyLabel = UILabel()
   private let startPill = UIView()
+  private let startLabel = UILabel()
+  /// FORK-ONLY: a box per stack under the rest of the card, from 1 February (ReviewBoxes.swift).
+  let boxes = ReviewBoxesRow()
+  private var topBottom: NSLayoutConstraint!
 
   override init(frame: CGRect) {
     super.init(frame: frame)
@@ -198,7 +226,6 @@ private class HomeReviewsCard: UIControl {
     startPill.backgroundColor = TKMStyle.Color.onNight
     startPill.layer.cornerRadius = 12
     startPill.layer.cornerCurve = .continuous
-    let startLabel = UILabel()
     startLabel.text = "Start"
     startLabel.font = UIFont.systemFont(ofSize: 16, weight: .bold)
     startLabel.textColor = TKMStyle.Color.night
@@ -218,7 +245,14 @@ private class HomeReviewsCard: UIControl {
       view.isUserInteractionEnabled = false
       addSubview(view)
     }
+    // What the card held before the boxes stays in its top part, above them.
+    let top = UILayoutGuide()
+    addLayoutGuide(top)
+    topBottom = top.bottomAnchor.constraint(equalTo: bottomAnchor)
+    boxes.pin(to: self)
     NSLayoutConstraint.activate([
+      top.topAnchor.constraint(equalTo: topAnchor),
+      topBottom,
       waves.leadingAnchor.constraint(equalTo: leadingAnchor),
       waves.trailingAnchor.constraint(equalTo: trailingAnchor),
       waves.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -230,10 +264,10 @@ private class HomeReviewsCard: UIControl {
       hanko.heightAnchor.constraint(equalTo: hanko.widthAnchor, multiplier: HankoView.aspectRatio),
 
       text.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 20),
-      text.centerYAnchor.constraint(equalTo: centerYAnchor),
+      text.centerYAnchor.constraint(equalTo: top.centerYAnchor),
       text.trailingAnchor.constraint(lessThanOrEqualTo: startPill.leadingAnchor, constant: -12),
       startPill.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -16),
-      startPill.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -14),
+      startPill.bottomAnchor.constraint(equalTo: top.bottomAnchor, constant: -14),
       startPill.heightAnchor.constraint(equalToConstant: kButtonHeight),
       pillContent.leadingAnchor.constraint(equalTo: startPill.leadingAnchor, constant: 16),
       pillContent.trailingAnchor.constraint(equalTo: startPill.trailingAnchor, constant: -16),
@@ -244,6 +278,20 @@ private class HomeReviewsCard: UIControl {
   @available(*, unavailable)
   required init?(coder _: NSCoder) {
     fatalError("init(coder:) has not been implemented")
+  }
+
+  /// FORK-ONLY: with boxes, the card is a button to start everything and one per box.
+  func boxesChanged() {
+    let on = !boxes.isHidden
+    topBottom.constant = on ? -(ReviewBoxesRow.height + ReviewBoxesRow.bottom) : 0
+    hanko.isHidden = on
+    startLabel.text = on ? "Start all" : "Start"
+    isAccessibilityElement = !on
+    startPill.isAccessibilityElement = on
+    startPill.accessibilityTraits = .button
+    startPill.accessibilityLabel = on ? accessibilityLabel?
+      .replacingOccurrences(of: "Start ", with: "Start all, ") : nil
+    accessibilityElements = on ? [startPill] + boxes.arrangedSubviews : nil
   }
 
   override var isHighlighted: Bool {
@@ -428,6 +476,13 @@ private class HomeLessonsCard: UIView {
     ]))
     startButton.configuration = startConfig
     startButton.accessibilityLabel = "Start lessons"
+    prominentStart = startConfig
+    var quietStart = startConfig
+    quietStart.baseBackgroundColor = TKMStyle.Color.background
+    quietStart.baseForegroundColor = TKMStyle.Color.label
+    quietStart.background.strokeWidth = 1
+    quietStart.background.strokeColor = TKMStyle.Color.grey80
+    self.quietStart = quietStart
 
     for button in [pickButton, startButton] {
       button.setContentCompressionResistancePriority(.required, for: .horizontal)
@@ -516,8 +571,42 @@ private class HomeLessonsCard: UIView {
   }
 
   private weak var textAccessibilityElement: UIView?
+  // FORK-ONLY (D67): Start's two looks, and the pacing card's words while it shows.
+  private var prominentStart = UIButton.Configuration.filled()
+  private var quietStart = UIButton.Configuration.filled()
+  private var pacingLabel: String?
+
+  /// Back to the card as it always was (cells are reused).
+  private func clearPacing() {
+    pacingLabel = nil
+    captionLabel.attributedText = captionText("LESSONS", color: TKMStyle.Color.grey33)
+    startButton.configuration = prominentStart
+    limitStatusGroup.isHidden = false
+  }
+
+  /// FORK-ONLY (D67): the headline of lessons recommended today ("6 today", "4 remain", "Done",
+  /// "Limit 75 / 75", "0 today", "0 ready"), with the ready count in the title.
+  func setPacing(_ card: LessonPacing.Card) {
+    pacingLabel = card.accessibilityLabel
+    captionLabel.attributedText = captionText(card.caption, color: TKMStyle.Color.grey33)
+    countLabel.text = card.big
+    countLabel.textColor = card.showsButtons ? TKMStyle.Color.label : TKMStyle.Color.grey33
+    detailLabel.text = card.detail
+    detailLabel.isHidden = card.detail == nil
+    isLimitReached = false
+    buttonsStack.isHidden = !card.showsButtons
+    // While the Apprentice limit holds lessons back, only the settings gear stays.
+    limitRow.isHidden = card.showsButtons
+    limitStatusGroup.isHidden = true
+    limitStatusGroup.isAccessibilityElement = false
+    startButton.configuration = card.startProminent ? prominentStart : quietStart
+    pickButton.isEnabled = card.buttonsEnabled
+    startButton.isEnabled = card.buttonsEnabled
+    updateAccessibility()
+  }
 
   func setEnabled(_ enabled: Bool) {
+    clearPacing()
     isLimitReached = false
     buttonsStack.isHidden = false
     limitRow.isHidden = true
@@ -530,6 +619,7 @@ private class HomeLessonsCard: UIView {
   }
 
   func setLimitReached(apprenticeCount: Int, limit: Int) {
+    clearPacing()
     isLimitReached = true
     buttonsStack.isHidden = true
     limitRow.isHidden = false
@@ -553,7 +643,9 @@ private class HomeLessonsCard: UIView {
   }
 
   private func updateAccessibility() {
-    if isLimitReached {
+    if let pacingLabel = pacingLabel {
+      textAccessibilityElement?.accessibilityLabel = pacingLabel
+    } else if isLimitReached {
       textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), paused by Apprentice limit"
     } else {
       textAccessibilityElement?.accessibilityLabel = "Lessons: \(count), \(detail)"

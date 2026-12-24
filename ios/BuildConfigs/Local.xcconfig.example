@@ -1,0 +1,21 @@
+// Your own settings. Copy this file to Local.xcconfig (git ignores it) and fill it in.
+// Fork.xcconfig says what each one is.
+FORK_LOCAL_SETTINGS = YES
+
+// Your own reverse-DNS name. Keep it the same from build to build: iOS keeps an app's data by it.
+FORK_BUNDLE_ID = com.your-name.tsurukame-capture
+// Xcode › Settings › Accounts › your team: the ten-character Team ID.
+FORK_TEAM = ABCDE12345
+FORK_SINK_HOST = sink.example.com
+
+// STANDARD needs a paid Apple account. NONE is for a free one, and ICLOUD adds a copy of your answers
+// in your own iCloud: Fork.xcconfig says what each has.
+FORK_APPLE_SERVICES = STANDARD
+
+// Optional: your own files, for the tests that read them.
+FORK_PRIVATE_DIR =
+
+// NONE: no running tests, so nothing is hidden or locked. To run your own tests, give the path of a
+// plan instead (TestPlan/example-test-plan.json shows one). The build then fails if the plan is
+// missing or invalid.
+FORK_TEST_PLAN = NONE

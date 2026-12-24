@@ -34,12 +34,15 @@ class ReviewContainerViewController: MMDrawerController, ReviewViewControllerDel
     openDrawerGestureModeMask = usesPopoverQuickSettings ? [] : .bezelPanningCenterView
   }
 
-  func setup(services: TKMServices, items: [ReviewItem], isPracticeSession: Bool = false) {
+  func setup(services: TKMServices, items: [ReviewItem], isPracticeSession: Bool = false,
+             reviewKind: CaptureReviewKind? = nil, reviewStack: LeechRules.Stack = .reviews,
+             reviewStacks: [Int64: LeechRules.Stack] = [:]) {
     self.services = services
 
     reviewVC = StoryboardScene.Review.initialScene.instantiate()
     reviewVC.setup(services: services, items: items, showMenuButton: true, showSubjectHistory: true,
-                   delegate: self, isPracticeSession: isPracticeSession)
+                   delegate: self, isPracticeSession: isPracticeSession, reviewKind: reviewKind,
+                   reviewStack: reviewStack, reviewStacks: reviewStacks)
 
     let menuVC = ReviewQuickSettingsMenu(services: services, delegate: self)
     let menuNavigationVC = UINavigationController(rootViewController: menuVC)

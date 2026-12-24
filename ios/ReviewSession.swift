@@ -178,7 +178,8 @@ class ReviewSession {
     let newSrsStage: SRSStage
   }
 
-  private var lastMarkAnswerWasFirstTime = false
+  /// Whether the last mark was the first on its axis, so that an override can still undo it.
+  private(set) var lastMarkAnswerWasFirstTime = false
   public func markAnswer(_ result: AnswerResult,
                          isPracticeSession: Bool = false) -> MarkResult {
     var firstTimeAnswered = false

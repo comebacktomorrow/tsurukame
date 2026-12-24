@@ -59,6 +59,13 @@ class LessonSettingsViewController: SettingsTableViewController, TKMViewControll
                              accessoryType: .disclosureIndicator) {
         [unowned self] in self.didTapApprenticeLessonsLimit()
       })
+    // FORK-ONLY (D67): the switch and second limit for lessons recommended today.
+    model.add(BasicModelItem(style: .value1,
+                             title: "Daily review target",
+                             subtitle: dailyReviewTargetText,
+                             accessoryType: .disclosureIndicator) {
+        [unowned self] in self.didTapDailyReviewTarget()
+      })
 
     model.add(section: "Vocabulary")
     model.add(SwitchModelItem(style: .subtitle,
@@ -101,6 +108,10 @@ class LessonSettingsViewController: SettingsTableViewController, TKMViewControll
       "\(Settings.apprenticeLessonsLimit)" : "None"
   }
 
+  private var dailyReviewTargetText: String {
+    CaptureSettings.dailyReviewTarget > 0 ? "\(CaptureSettings.dailyReviewTarget)" : "Off"
+  }
+
   // MARK: - Switch change handlers
 
   private func prioritizeCurrentLevelChanged(_ switchView: UISwitch) {
@@ -129,6 +140,11 @@ class LessonSettingsViewController: SettingsTableViewController, TKMViewControll
     navigationController?.pushViewController(makeApprenticeLessonLimitViewController(),
                                              animated: true)
   }
+
+  private func didTapDailyReviewTarget() {
+    navigationController?.pushViewController(makeDailyReviewTargetViewController(),
+                                             animated: true)
+  }
 }
 
 func makeLessonBatchSizeViewController() -> UIViewController {
@@ -150,5 +166,18 @@ func makeApprenticeLessonLimitViewController() -> UIViewController {
                                              "Apprentice-level items already")
   vc.addChoice(name: "No limit", value: Int.max)
   vc.addChoicesFromRange(stride(from: 25, through: 200, by: 25), suffix: "")
+  return vc
+}
+
+/// FORK-ONLY (D67, japanese-apps docs/LESSON-PACING.md decision 2): Off first, which is the switch
+/// for the home page's lessons recommendation, then steps of 25.
+func makeDailyReviewTargetViewController() -> UIViewController {
+  let vc = SettingChoiceListViewController(setting: CaptureSettings.$dailyReviewTarget,
+                                           title: "Daily Review Target",
+                                           helpText: "Used only for the lessons " +
+                                             "recommendation on the home page. It never stops " +
+                                             "lessons or reviews.")
+  vc.addChoice(name: "Off", value: 0)
+  vc.addChoicesFromRange(stride(from: 50, through: 300, by: 25), suffix: "")
   return vc
 }

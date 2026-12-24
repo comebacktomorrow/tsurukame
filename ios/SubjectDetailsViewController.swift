@@ -51,6 +51,9 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
 
     let studyMaterials = services.localCachingClient.getStudyMaterial(subjectId: subject.id)
     let assignment = services.localCachingClient.getAssignment(subjectId: subject.id)
+    // FORK-ONLY: the Stats card's guard (ItemHistory.swift).
+    subjectDetailsView.isBrowsing = ItemHistory
+      .isBrowsing(under: navigationController?.viewControllers)
     // The full-screen header doesn't show the level, so make sure the table does.
     subjectDetailsView.update(withSubject: subject, studyMaterials: studyMaterials,
                               assignment: assignment, task: nil,
@@ -216,7 +219,8 @@ class SubjectDetailsViewController: UIViewController, SubjectDelegate, TKMViewCo
       let item = ReviewItem(assignment: assignment, subject: subject)
 
       let vc = StoryboardScene.ReviewContainer.initialScene.instantiate()
-      vc.setup(services: services, items: [item], isPracticeSession: true)
+      vc.setup(services: services, items: [item], isPracticeSession: true,
+               reviewKind: .subjectPractice)
 
       navigationController?.pushViewController(vc, animated: true)
     }

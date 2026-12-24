@@ -34,12 +34,15 @@ struct ReviewComposition {
       countByType: [TKMSubject.TypeEnum: Int] = [.radical: 0, .kanji: 0, .vocabulary: 0],
       countByCategory: [SRSStageCategory: Int] = [.apprentice: 0, .guru: 0, .master: 0,
                                                   .enlightened: 0]
+  /// FORK-ONLY: the items counted, for the graph by health (HomeHealth.swift).
+  var subjectIds = [Int64]()
 
   static func + (left: ReviewComposition, right: ReviewComposition) -> ReviewComposition {
     ReviewComposition(availableReviews: left.availableReviews + right.availableReviews,
                       countByType: left.countByType.merging(right.countByType, uniquingKeysWith: +),
                       countByCategory: left.countByCategory.merging(right.countByCategory,
-                                                                    uniquingKeysWith: +))
+                                                                    uniquingKeysWith: +),
+                      subjectIds: left.subjectIds + right.subjectIds)
   }
 }
 
@@ -105,6 +108,10 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
       // or similar)
       updateRecentMistakesFromCloud(skipReuploadToCloud: true)
     }
+
+    // FORK-ONLY (F4): Recovery changes what is counted as a review; see updateAvailableSubjects.
+    NotificationCenter.default.addObserver(self, selector: #selector(custodyCountsChanged),
+                                           name: .custodyCountsChanged, object: nil)
 
     _pendingProgressCount.updateBlock = {
       self.countRows(inTable: "pending_progress")
@@ -185,20 +192,33 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
   }
 
   func updateAvailableSubjects() -> (Int, [ReviewComposition]) {
+    // FORK-ONLY (F4): one review count everywhere. Reviews custody holds leave it, or wait for
+    // their release, and Recovery sessions are counted when they open. nil with Recovery off.
+    let now = Date()
+    return countAvailableSubjects(now: now,
+                                  custody: CustodyPlans.countChanges(store: CaptureStore.shared,
+                                                                     now: now))
+  }
+
+  func countAvailableSubjects(now: Date,
+                              custody: CustodyPlans.CountChanges?) -> (Int, [ReviewComposition]) {
     guard getUserInfo() != nil else {
       return (0, [])
     }
 
-    let now = Date()
     var lessonCount = 0,
         reviewComposition = Array(repeating: ReviewComposition(),
                                   count: Int(SRSStage.maxDuration / 60 / 60) + 1)
 
-    func iterateValidReview(_ type: TKMSubject.TypeEnum, hours: Int, stage: SRSStage) {
+    var assignmentsInCustody = [Int64: TKMAssignment]()
+
+    func iterateValidReview(_ id: Int64, _ type: TKMSubject.TypeEnum, hours: Int,
+                            stage: SRSStage) {
       guard hours < reviewComposition.count else { return }
       reviewComposition[hours].availableReviews += 1
       reviewComposition[hours].countByType[type, default: 0] += 1
       reviewComposition[hours].countByCategory[stage.category, default: 0] += 1
+      reviewComposition[hours].subjectIds.append(id)
     }
 
     let showKanaOnlyVocab = Settings.showKanaOnlyVocab
@@ -217,13 +237,40 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
       if assignment.isLessonStage {
         lessonCount += 1
       } else if assignment.isReviewStage {
+        var available = assignment.availableAtDate
+        if let custody = custody, custody.held[assignment.subjectID] != nil {
+          assignmentsInCustody[assignment.subjectID] = assignment
+          guard let release = custody.availableAt(assignment.subjectID, due: available)
+          else { continue }
+          available = release
+        }
         let stage = assignment.srsStage,
-            interval = max(0, assignment.availableAtDate.timeIntervalSince(now))
-        iterateValidReview(assignment.subjectType, hours: Int(ceil(interval / 3600)), stage: stage)
+            interval = max(0, available.timeIntervalSince(now))
+        iterateValidReview(assignment.subjectID, assignment.subjectType,
+                           hours: Int(ceil(interval / 3600)), stage: stage)
       }
     }
 
+    for session in custody?.sessions ?? [] {
+      let assignment = assignmentsInCustody[session.subjectId]
+      guard let type = assignment?.subjectType ?? getSubject(id: session.subjectId)?.subjectType,
+            let stage = assignment?.srsStage ?? SRSStage(rawValue: session.landedStage ?? 1)
+      else { continue }
+      let interval = max(0, session.opensAt.timeIntervalSince(now))
+      iterateValidReview(session.subjectId, type, hours: Int(ceil(interval / 3600)), stage: stage)
+    }
+
     return (lessonCount, reviewComposition)
+  }
+
+  @objc private func custodyCountsChanged() {
+    _availableSubjects.invalidate()
+  }
+
+  /// FORK-ONLY (F4): the main screen reads Recovery's queue as it is this minute, so with Recovery
+  /// on, the counts beside it are worked out again too. Posts nothing: the screen is being rebuilt.
+  func expireReviewCountsForCustody() {
+    if CaptureSettings.recoveryOn { _availableSubjects.expire() }
   }
 
   class func databaseUrl() -> URL {
@@ -520,6 +567,20 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     }
   }
 
+  /// FORK-ONLY (review stacks, F3): WaniKani's review statistics, by subject, for the enhanced
+  /// leech score.
+  func getAllReviewStatistics() -> [Int64: TKMReviewStatistic] {
+    db.inDatabase { db in
+      var ret = [Int64: TKMReviewStatistic]()
+      for cursor in db.query("SELECT subject_id, pb FROM review_stats") {
+        if let stat: TKMReviewStatistic = cursor.proto(forColumnIndex: 1) {
+          ret[cursor.longLongInt(forColumnIndex: 0)] = stat
+        }
+      }
+      return ret
+    }
+  }
+
   private func getAllAssignments(transaction db: FMDatabase) -> [TKMAssignment] {
     var ret = [TKMAssignment]()
     for cursor in db.query("SELECT pb FROM assignments") {
@@ -555,7 +616,8 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
                                 reviewStatPb.readingCurrentStreak)
         // formula for leeches from: https://community.wanikani.com/t/userscript-wanikani-open-framework-additional-filters-recent-lessons-leech-training-related-items-and-more/30512
         if currentStreak > 0,
-           Float(incorrect) / pow(Float(currentStreak), 1.5) >= Settings.leechThreshold,
+           Float(incorrect) / pow(Float(currentStreak), 1.5) >= CaptureSettings
+           .reviewAllLeechesThreshold,
            let assignmentPb: TKMAssignment = cursor.proto(forColumnIndex: 0),
            assignmentPb.hasPassedAt, !assignmentPb.hasBurnedAt {
           ret.append(assignmentPb)
@@ -807,6 +869,20 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     }
   }
 
+  /// FORK-ONLY: every subject, decoded after the database queue is released. Decoding all of them
+  /// takes about a second; `getAllSubjects` holds the queue for all of it, so a background caller
+  /// (the capture's candidate index) would stall the review's own reads on the main thread.
+  func getAllSubjectsDecodedOffQueue() -> [TKMSubject] {
+    let rows: [Data] = db.inDatabase { db in
+      var rows = [Data]()
+      for cursor in db.query("SELECT pb FROM subjects") {
+        if let d = cursor.data(forColumnIndex: 0) { rows.append(d) }
+      }
+      return rows
+    }
+    return rows.compactMap { try? TKMSubject(serializedData: $0) }
+  }
+
   func getRadicals(byLevel level: Int) -> [TKMSubject] {
     db.inDatabase { db in
       var ret = [TKMSubject]()
@@ -1012,19 +1088,24 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     // Send all progress, one at a time.
     var promise = Promise()
     for p in items {
+      // FORK-ONLY (attempt capture): what WaniKani answered, recorded once the outcome is final.
+      var updated: TKMAssignment?
+      var rejected = false
       promise = promise.then { _ in
-        self.client.sendProgress(p).asVoid()
+        self.client.sendProgressKeepingResponse(p).map { updated = $0 }
       }.recover { err in
         if let apiError = err as? WaniKaniAPIError, apiError.code == 422 {
           // Drop the data if the server is clearly telling us our data is invalid and
           // cannot be accepted. This most commonly happens when doing reviews before
           // progress from elsewhere has synced, leaving the app trying to report
           // progress on reviews you already did elsewhere.
+          rejected = true
           return
         } else {
           throw err
         }
       }.map {
+        CaptureSubmissions.record(p, updated: updated, rejected: rejected)
         self.clearPendingProgress(p)
       }.ensure {
         progress.completedUnitCount += 1
@@ -1232,33 +1313,83 @@ class LocalCachingClient: NSObject, SubjectLevelGetter {
     }.done { assignments, updatedAt in
       NSLog("Updated %d assignments at %@", assignments.count, updatedAt)
       self.db.inTransaction { db in
-        for assignment in assignments {
-          // A subject can be given a new assignment ID; drop any older assignment for it so the
-          // subject isn't stored twice.
-          db.mustExecuteUpdate("DELETE FROM assignments WHERE subject_id = ? AND id != ?",
-                               args: [assignment.subjectID, assignment.id])
-          db.mustExecuteUpdate("REPLACE INTO assignments (id, pb, subject_id) " +
-            "VALUES (?, ?, ?)",
-            args: [
-              assignment.id,
-              try! assignment.serializedData(),
-              assignment.subjectID,
-            ])
-          // perform an upsert since we don't want to lose any existing last_mistake_time
-          // data via REPLACE INTO.
-          db.mustExecuteUpdate("INSERT INTO subject_progress (id, level, " +
-            "srs_stage, subject_type, last_mistake_time) VALUES (?, ?, ?, ?, ?) " +
-            "ON CONFLICT (id) DO UPDATE SET level = excluded.level, " +
-            "srs_stage = excluded.srs_stage, subject_type = excluded.subject_type",
-            args: [assignment.subjectID, assignment.level,
-                   assignment.srsStage.rawValue,
-                   assignment.subjectType.rawValue, "",
-                   assignment.level, assignment.srsStage.rawValue,
-                   assignment.subjectType.rawValue])
-        }
+        self.storeAssignments(assignments, db: db)
         db.mustExecuteUpdate("UPDATE sync SET assignments_updated_after = ?",
                              args: [updatedAt])
       }
+    }.then {
+      self.fetchLostAssignments()
+    }
+  }
+
+  private func storeAssignments(_ assignments: [TKMAssignment], db: FMDatabase) {
+    for assignment in assignments {
+      // A subject can be given a new assignment ID; drop any older assignment for it so the
+      // subject isn't stored twice.
+      db.mustExecuteUpdate("DELETE FROM assignments WHERE subject_id = ? AND id != ?",
+                           args: [assignment.subjectID, assignment.id])
+      db.mustExecuteUpdate("REPLACE INTO assignments (id, pb, subject_id) " +
+        "VALUES (?, ?, ?)",
+        args: [
+          assignment.id,
+          try! assignment.serializedData(),
+          assignment.subjectID,
+        ])
+      // perform an upsert since we don't want to lose any existing last_mistake_time
+      // data via REPLACE INTO.
+      db.mustExecuteUpdate("INSERT INTO subject_progress (id, level, " +
+        "srs_stage, subject_type, last_mistake_time) VALUES (?, ?, ?, ?, ?) " +
+        "ON CONFLICT (id) DO UPDATE SET level = excluded.level, " +
+        "srs_stage = excluded.srs_stage, subject_type = excluded.subject_type",
+        args: [assignment.subjectID, assignment.level,
+               assignment.srsStage.rawValue,
+               assignment.subjectType.rawValue, "",
+               assignment.level, assignment.srsStage.rawValue,
+               assignment.subjectType.rawValue])
+    }
+  }
+
+  /// FORK-ONLY: finds assignments this cache has lost and fetches them again by subject.
+  ///
+  /// `sendProgress` deletes an assignment when it is answered and relies on the next
+  /// `updated_after` sync to bring it back. When WaniKani refuses the answer (422: the review was
+  /// already done elsewhere, and WaniKani updated the assignment *before* this cache's last sync),
+  /// no `updated_after` sync ever returns it again: the item stays due on WaniKani and is never
+  /// shown here until a full refresh (2026-09-27: five items reviewed elsewhere at 15:10 were lost
+  /// this way). A lost assignment is a subject_progress row with no assignment and no pending
+  /// progress; every sync, quick or full, asks for exactly those. One WaniKani doesn't return
+  /// (hidden since, say) has its row removed, as a full refresh would, so it is asked for once.
+  private func fetchLostAssignments() -> Promise<Void> {
+    let lost: [Int64] = db.inDatabase { db in
+      var ids = [Int64]()
+      for cursor in db.query("SELECT p.id FROM subject_progress AS p " +
+        "LEFT JOIN assignments AS a ON a.subject_id = p.id " +
+        "LEFT JOIN pending_progress AS q ON q.id = p.id " +
+        "WHERE a.id IS NULL AND q.id IS NULL LIMIT 500") {
+        ids.append(cursor.longLongInt(forColumnIndex: 0))
+      }
+      return ids
+    }
+    if lost.isEmpty { return .value(()) }
+
+    return firstly { () -> Promise<WaniKaniAPIClient.Assignments> in
+      client.assignments(progress: Progress(totalUnitCount: -1), subjectIds: lost)
+    }.done { assignments, _ in
+      NSLog("Recovered %d of %d lost assignments", assignments.count, lost.count)
+      self.db.inTransaction { db in
+        // An answer made while this request was out has deleted its assignment on purpose.
+        var pending = Set<Int64>()
+        for cursor in db.query("SELECT id FROM pending_progress") {
+          pending.insert(cursor.longLongInt(forColumnIndex: 0))
+        }
+        self.storeAssignments(assignments.filter { !pending.contains($0.subjectID) }, db: db)
+        let found = Set(assignments.map(\.subjectID))
+        for id in lost where !found.contains(id) && !pending.contains(id) {
+          db.mustExecuteUpdate("DELETE FROM subject_progress WHERE id = ?", args: [id])
+        }
+      }
+      self._availableSubjects.invalidate()
+      self._srsCategoryCounts.invalidate()
     }
   }
 
@@ -1643,6 +1774,11 @@ struct Cached<T> {
 
   init(notificationName: Notification.Name) {
     self.notificationName = notificationName
+  }
+
+  /// FORK-ONLY: stale without telling anyone.
+  mutating func expire() {
+    stale = true
   }
 
   mutating func invalidate() {

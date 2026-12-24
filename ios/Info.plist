@@ -30,11 +30,27 @@
 				<string>tsurukame</string>
 			</array>
 		</dict>
+		<!-- FORK-ONLY (stage 7): the sink's pairing QR. Its own scheme, because the App Store build
+		     also claims "tsurukame". -->
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>$(FORK_BUNDLE_ID).capture</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tsurukame-capture</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>1165</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UIFileSharingEnabled</key>
+	<true/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.education</string>
 	<key>LSApplicationQueriesSchemes</key>
@@ -89,5 +105,25 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<!-- FORK-ONLY (attempt capture, stage 7): sending to the learner's own sink on the LAN. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sends your recorded answers to your own sink, only if you turn it on in Capture settings.</string>
+	<!-- The sink's certificate is its own, checked by CapturePush's pinning (CertificatePin), not by
+	     the system. For a named host, ATS fails the connection even after the app has accepted
+	     the pinned certificate, unless this exception loosens ATS's own trust requirement for
+	     that one host (Apple: "Performing Manual Server Trust Authentication"). -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>$(FORK_SINK_HOST)</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
 </dict>
 </plist>

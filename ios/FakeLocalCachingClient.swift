@@ -1334,6 +1334,15 @@ import WaniKaniAPI
       Array(subjectsById.values).sorted { $0.id < $1.id }
     }
 
+    // FORK-ONLY: the fake has no database, so the fork's own queries need answers here too.
+    override func getAllSubjectsDecodedOffQueue() -> [TKMSubject] {
+      getAllSubjects()
+    }
+
+    override func getAllReviewStatistics() -> [Int64: TKMReviewStatistic] {
+      [:]
+    }
+
     override func getRadicalsWithCharacterImages() -> [TKMSubject] {
       subjectsById.values.filter { $0.hasRadical && $0.radical.hasCharacterImageFile_p }
         .sorted { $0.id < $1.id }

@@ -24,6 +24,14 @@ class UpcomingReviewsChartItem: TableModelItem {
   let dateProvider: DateProvider
   let tapHandler: () -> Void
 
+  // FORK-ONLY (HomeHealth.swift): the same reviews by health, which of the two views the graph
+  // shows, and what a tap on the bar under it does. `.off` is upstream's graph.
+  var health = HomeHealth.State.off
+  var graph = HomeHealth.View.level
+  var flip: (() -> Void)?
+  /// The room for the health view's key, which goes on two lines when it doesn't fit.
+  var keyWidth: CGFloat = 0
+
   init(reviewComposition: [ReviewComposition], date: Date,
        services: TKMServices,
        tapHandler: @escaping () -> Void) {
@@ -37,7 +45,35 @@ class UpcomingReviewsChartItem: TableModelItem {
     .fromDefaultConstructor(cellClass: UpcomingReviewsChartCell.self)
   }
 
-  var rowHeight: CGFloat? { 150 }
+  var rowHeight: CGFloat? {
+    guard health != .off else { return 150 }
+    return 150 + HomeSplitBar
+      .height + 10 + (healthShown.map { HomeHealth.Key.height(for: $0, width: keyWidth) + 8 } ?? 0)
+  }
+
+  /// FORK-ONLY: each hour by health, when that is the view shown.
+  var healthShown: [HomeHealth.Counts]? {
+    guard graph == .health, case let .ready(counts) = health else { return nil }
+    return counts
+  }
+
+  /// FORK-ONLY: the bar's parts, the view not shown; nil while health is being worked out.
+  var otherView: [HomeSplitBar.Part]? {
+    guard case let .ready(counts) = health else { return nil }
+    if healthShown == nil {
+      return HomeHealth.order.map { verdict in
+        HomeSplitBar.Part(name: verdict.name,
+                          count: counts.reduce(0) { $0 + ($1[verdict] ?? 0) },
+                          color: verdict.graphColor)
+      }
+    }
+    return [SRSStageCategory.apprentice, .guru, .master, .enlightened].map { category in
+      HomeSplitBar.Part(name: category.description,
+                        count: hourlyCompositions
+                          .reduce(0) { $0 + ($1.countByCategory[category] ?? 0) },
+                        color: TKMStyle.fillColor(forSRSStageCategory: category))
+    }
+  }
 
   // Reviews in each hour: the ones available now, then the next 23 hours, padded with empty
   // hours to kHours if reviewComposition is shorter.
@@ -63,6 +99,14 @@ class UpcomingReviewsChartCell: TableModelCell {
 
   private let summaryLabel = UILabel()
   private let bars = UpcomingReviewsBarsView()
+  // FORK-ONLY: the health view's colour key, and the bar that sums up the other view.
+  private let healthKey = HomeHealthKey()
+  private let splitBar = HomeSplitBar()
+  private lazy var flipButton = HomeFlipButton(font: summaryLabel.font,
+                                               color: summaryLabel.textColor)
+  private var plainBottom: NSLayoutConstraint!
+  private var keyBottom: NSLayoutConstraint!
+  private var splitBottom: NSLayoutConstraint!
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
@@ -72,11 +116,14 @@ class UpcomingReviewsChartCell: TableModelCell {
     summaryLabel.textColor = TKMStyle.Color.grey33
     summaryLabel.textAlignment = .right
 
-    for view in [summaryLabel, bars] {
+    for view in [summaryLabel, bars, healthKey, splitBar, flipButton] {
       view.translatesAutoresizingMaskIntoConstraints = false
       contentView.addSubview(view)
     }
     let margins = contentView.layoutMarginsGuide
+    plainBottom = bars.bottomAnchor.constraint(equalTo: margins.bottomAnchor)
+    keyBottom = bars.bottomAnchor.constraint(equalTo: healthKey.topAnchor, constant: -8)
+    splitBottom = bars.bottomAnchor.constraint(equalTo: splitBar.topAnchor, constant: -10)
     NSLayoutConstraint.activate([
       summaryLabel.topAnchor.constraint(equalTo: margins.topAnchor),
       summaryLabel.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
@@ -84,8 +131,19 @@ class UpcomingReviewsChartCell: TableModelCell {
       bars.topAnchor.constraint(equalTo: summaryLabel.bottomAnchor, constant: 8),
       bars.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
       bars.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
-      bars.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
+      flipButton.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+      flipButton.centerYAnchor.constraint(equalTo: summaryLabel.centerYAnchor),
+      healthKey.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+      healthKey.trailingAnchor.constraint(lessThanOrEqualTo: margins.trailingAnchor),
+      healthKey.bottomAnchor.constraint(equalTo: splitBar.topAnchor, constant: -10),
+      splitBar.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+      splitBar.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+      splitBar.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
+      splitBar.heightAnchor.constraint(equalToConstant: HomeSplitBar.height),
     ])
+    for control in [splitBar, flipButton] as [UIControl] {
+      control.addAction(UIAction { [weak self] _ in self?.$item?.flip?() }, for: .touchUpInside)
+    }
 
     isAccessibilityElement = true
     accessibilityTraits = .button
@@ -100,11 +158,33 @@ class UpcomingReviewsChartCell: TableModelCell {
     summaryLabel.text = total == 0 ? "Nothing more in the next 24 hours" :
       "+\(total) in the next 24 hours"
     bars.compositions = item.hourlyCompositions
+    bars.health = item.healthShown
     bars.startDate = item.date
     bars.dateProvider = item.dateProvider
     accessibilityLabel = "Upcoming reviews: \(item.currentReviewCount) now, " +
       "\(total) more in the next 24 hours, \(item.currentReviewCount + total) in total"
     accessibilityHint = "Shows the full forecast"
+    updateHealth()
+  }
+
+  /// FORK-ONLY: the key and the bar. With them, the row is two things to VoiceOver: the graph,
+  /// which opens the forecast as before, and the bar.
+  private func updateHealth() {
+    let on = item.health != .off, byHealth = item.healthShown != nil
+    splitBar.isHidden = !on
+    healthKey.isHidden = !byHealth
+    item.healthShown.map { healthKey.show($0, width: item.keyWidth) }
+    flipButton.isHidden = item.otherView == nil // nothing to flip to while it is worked out
+    flipButton.show(byHealth ? .health : .level)
+    NSLayoutConstraint.deactivate([plainBottom, keyBottom, splitBottom])
+    (byHealth ? keyBottom : on ? splitBottom : plainBottom).isActive = true
+    if on { splitBar.show(byHealth ? .level : .health, parts: item.otherView) }
+    isAccessibilityElement = !on
+    bars.isAccessibilityElement = on
+    bars.accessibilityTraits = .button
+    bars.accessibilityLabel = accessibilityLabel
+    bars.accessibilityHint = accessibilityHint
+    accessibilityElements = on ? [flipButton, bars, splitBar].filter { !$0.isHidden } : nil
   }
 
   override func didSelect() {
@@ -119,6 +199,11 @@ private class UpcomingReviewsBarsView: UIView {
   ]
 
   var compositions = [ReviewComposition]() {
+    didSet { setNeedsDisplay() }
+  }
+
+  // FORK-ONLY: each hour by health instead of by level.
+  var health: [HomeHealth.Counts]? {
     didSet { setNeedsDisplay() }
   }
 
@@ -171,7 +256,7 @@ private class UpcomingReviewsBarsView: UIView {
       let height = count == 0 ? 2 : max(4, chartHeight * CGFloat(count) / CGFloat(maxCount))
       let rect = CGRect(x: CGFloat(i) * (barWidth + gap), y: chartHeight - height,
                         width: barWidth, height: height)
-      drawBar(in: rect, composition: composition, context: context)
+      drawBar(in: rect, composition: composition, health: health?[i], context: context)
     }
 
     drawTotalLine(counts: counts, chartHeight: chartHeight, barWidth: barWidth, gap: gap)
@@ -195,7 +280,8 @@ private class UpcomingReviewsBarsView: UIView {
     }
   }
 
-  private func drawBar(in rect: CGRect, composition: ReviewComposition, context: CGContext) {
+  private func drawBar(in rect: CGRect, composition: ReviewComposition,
+                       health: HomeHealth.Counts?, context: CGContext) {
     let clipPath = UIBezierPath(roundedRect: rect, byRoundingCorners: [.topLeft, .topRight],
                                 cornerRadii: CGSize(width: 3, height: 3))
     guard composition.availableReviews > 0 else {
@@ -204,10 +290,14 @@ private class UpcomingReviewsBarsView: UIView {
       return
     }
 
-    let nonZero = Self.categories.compactMap { category -> (SRSStageCategory, Int)? in
-      let count = composition.countByCategory[category] ?? 0
-      return count > 0 ? (category, count) : nil
+    let byLevel = Self.categories.map { category in
+      (TKMStyle.fillColor(forSRSStageCategory: category),
+       composition.countByCategory[category] ?? 0)
     }
+    let byHealth = health.map { counts in
+      HomeHealth.order.map { ($0.graphColor, counts[$0] ?? 0) }
+    }
+    let nonZero = (byHealth ?? byLevel).filter { $0.1 > 0 }
     let total = nonZero.reduce(0) { $0 + $1.1 }
     guard total > 0 else {
       context.setFillColor(barColor.resolvedColor(with: traitCollection).cgColor)
@@ -224,14 +314,13 @@ private class UpcomingReviewsBarsView: UIView {
     let usableHeight = max(rect.height - totalGap, 0)
     var bottomY = rect.maxY
 
-    for (index, (category, count)) in nonZero.enumerated() {
+    for (index, (fill, count)) in nonZero.enumerated() {
       let isLast = index == nonZero.count - 1
       let segmentHeight = isLast
         ? max(bottomY - rect.minY, 0)
         : usableHeight * CGFloat(count) / CGFloat(total)
       let y = bottomY - segmentHeight
-      let color = TKMStyle.fillColor(forSRSStageCategory: category)
-        .resolvedColor(with: traitCollection)
+      let color = fill.resolvedColor(with: traitCollection)
       context.setFillColor(color.cgColor)
       context.fill(CGRect(x: rect.minX, y: y, width: rect.width, height: segmentHeight))
       bottomY = y - segmentGap

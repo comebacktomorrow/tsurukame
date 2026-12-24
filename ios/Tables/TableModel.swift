@@ -29,6 +29,9 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
     var headerTitle: String?
     // Shown on the right of the header, like a count.
     var headerDetail: String?
+    // FORK-ONLY (2026-12-21): a small control on the right of the header line, such as the review
+    // summary's Recovery filter chips. Its header isn't reused.
+    var headerAccessory: UIView?
     // Optional info button on the right of the header.
     var headerInfoButton: HeaderInfoButton?
     var footerTitle: String?
@@ -44,6 +47,10 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
   // If set to true, the table will use the sectionHeaderHeight
   // from the UITableView instead of the UITableView.automaticDimension.
   var useSectionHeaderHeightFromView = false
+
+  // FORK-ONLY (2026-12-21): extra room under every header's text, for a table whose headers carry
+  // controls (the review summary), the same for every block so they stay consistent.
+  var headerExtraBottom: CGFloat = 0
 
   // The background behind each row. Items that want a different one set it in update().
   var cellBackgroundColor = TKMStyle.Color.cellBackground
@@ -298,6 +305,7 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
                                                           attributes: attributes)
       config.prefersSideBySideTextAndSecondaryText = true
     }
+    config.directionalLayoutMargins.bottom += headerExtraBottom
 
     if let infoButton = modelSection.headerInfoButton {
       let reuseId = "TKMSectionHeaderWithInfo"
@@ -311,6 +319,21 @@ class TableModel: NSObject, UITableViewDataSource, UITableViewDelegate {
     let header = tableView.dequeueReusableHeaderFooterView(withIdentifier: reuseId) ??
       UITableViewHeaderFooterView(reuseIdentifier: reuseId)
     header.contentConfiguration = config
+    if let accessory = modelSection.headerAccessory {
+      // A header of its own, so the control isn't handed to another section on reuse.
+      let own = UITableViewHeaderFooterView(reuseIdentifier: nil)
+      own.contentConfiguration = config
+      accessory.removeFromSuperview()
+      accessory.translatesAutoresizingMaskIntoConstraints = false
+      own.contentView.addSubview(accessory)
+      NSLayoutConstraint.activate([
+        accessory.trailingAnchor.constraint(equalTo: own.contentView.layoutMarginsGuide
+          .trailingAnchor),
+        accessory.bottomAnchor.constraint(equalTo: own.contentView.layoutMarginsGuide
+          .bottomAnchor, constant: 4),
+      ])
+      return own
+    }
     return header
   }
 

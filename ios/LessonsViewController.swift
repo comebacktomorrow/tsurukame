@@ -278,7 +278,8 @@ class LessonsViewController: UIViewController, UIPageViewControllerDataSource,
       if reviewViewController == nil {
         reviewViewController = StoryboardScene.Review.initialScene.instantiate()
         reviewViewController?.setup(services: services, items: items, showMenuButton: false,
-                                    showSubjectHistory: false, delegate: self)
+                                    showSubjectHistory: false, delegate: self,
+                                    reviewKind: .lessonQuiz)
       }
       return reviewViewController
     } else if index < 0 || index > items.count {

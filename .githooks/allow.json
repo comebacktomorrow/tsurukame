@@ -1,0 +1,12 @@
+[
+  {"file": "ios/Tests/Fixtures/item-lens.json", "rule": "wanikani", "why": "made up by practice-sink's bin/lens-vectors: its numbers and characters pair by chance"},
+  {"file": "ios/Tests/Fixtures/trial-vectors.json", "rule": "wanikani", "why": "written by Sumi and held the same in both: one or two ids and no other WaniKani data"},
+  {"file": "ios/Tests/Fixtures/tokenizer-cases.json", "rule": "wanikani", "why": "token numbers beside JMdict glosses: one matches an item by chance"},
+  {"file": "ios/FakeLocalCachingClient.swift", "rule": "wanikani", "why": "Tsurukame's own file, already public there"},
+  {"file": "ios/Tests/DateProviderAndFakeClientTest.swift", "rule": "wanikani", "why": "Tsurukame's own file, already public there"},
+  {"file": "ios/WaniKaniAPI/Sources/WaniKaniAPI/Resources/old-mnemonics.json", "rule": "wanikani", "why": "Tsurukame's own file, already public there"},
+  {"file": "ios/WaniKaniAPI/Tests/WaniKaniAPITests/APIClientTest.swift", "rule": "wanikani", "why": "Tsurukame's own file, already public there"},
+  {"file": "ios/scripts/bundle-test-plan.sh", "rule": "private", "why": "names the app id that must never be built without its test plan"},
+  {"file": "ios/scripts/test-build-scripts.sh", "rule": "private", "why": "names the app id that must never be built without its test plan"},
+  {"file": "ios/Capture/Tools/install-fixture-cache.sh", "rule": "private", "why": "names the app id that must never be built without its test plan"}
+]

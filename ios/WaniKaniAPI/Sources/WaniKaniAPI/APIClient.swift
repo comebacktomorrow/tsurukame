@@ -141,14 +141,21 @@ public class WaniKaniAPIClient: NSObject {
   /**
    * Fetches the user's assignments. If updatedAfter is empty, all assignments are returned,
    * otherwise returns only the ones modified after that date.
+   * FORK-ONLY: `subjectIds`, when not empty, limits the result to those subjects' assignments.
    */
-  public func assignments(progress: Progress, updatedAfter: String = "") -> Promise<Assignments> {
+  public func assignments(progress: Progress, updatedAfter: String = "",
+                          subjectIds: [Int64] = []) -> Promise<Assignments> {
     // Build the URL.
     var url = URLComponents(string: "\(baseUrl)/assignments")!
     url.queryItems = [
       URLQueryItem(name: "unlocked", value: "true"),
       URLQueryItem(name: "hidden", value: "false"),
     ]
+    if !subjectIds.isEmpty {
+      url.queryItems!.append(URLQueryItem(name: "subject_ids",
+                                          value: subjectIds.map(String.init)
+                                            .joined(separator: ",")))
+    }
     if !updatedAfter.isEmpty {
       url.queryItems!.append(URLQueryItem(name: "updated_after",
                                           value: updatedAfter))
@@ -363,13 +370,20 @@ public class WaniKaniAPIClient: NSObject {
   // MARK: - Sending lesson/review progress
 
   public func sendProgress(_ progress: TKMProgress) -> Promise<Void> {
+    sendProgressKeepingResponse(progress).asVoid()
+  }
+
+  /// FORK-ONLY (attempt capture, CAPTURE.md section 4.6): the same request as `sendProgress`,
+  /// returning the assignment as WaniKani updated it. That response is the only place the real
+  /// SRS stage after a review exists; the local cache only guesses it (one stage up or down).
+  public func sendProgressKeepingResponse(_ progress: TKMProgress) -> Promise<TKMAssignment?> {
     if progress.isLesson {
       return startAssignment(progress)
     }
     return createReview(progress)
   }
 
-  private func startAssignment(_ progress: TKMProgress) -> Promise<Void> {
+  private func startAssignment(_ progress: TKMProgress) -> Promise<TKMAssignment?> {
     let url = URL(string: "\(baseUrl)/assignments/\(progress.assignment.id)/start")!
     let body = StartAssignmentRequest(started_at: WaniKaniDate(date: progress.createdAtDate))
 
@@ -378,12 +392,13 @@ public class WaniKaniAPIClient: NSObject {
       try request.setJSONBody(method: "PUT", body: body)
 
       return query(request)
-    }.map { _ in
-      // Ignore the response content.
+    }.map { response in
+      // FORK-ONLY: kept for capture; upstream ignored the response content.
+      response.data.toProto(id: response.id, subjectLevelGetter: self.subjectLevelGetter)
     }
   }
 
-  private func createReview(_ progress: TKMProgress) -> Promise<Void> {
+  private func createReview(_ progress: TKMProgress) -> Promise<TKMAssignment?> {
     let url = URL(string: "\(baseUrl)/reviews")!
     var body = CreateReviewRequest(review: CreateReviewRequest
       .Review(assignment_id: progress.assignment.id,
@@ -400,8 +415,10 @@ public class WaniKaniAPIClient: NSObject {
       try request.setJSONBody(method: "POST", body: body)
 
       return query(request)
-    }.map { _ in
-      // Ignore the response content.
+    }.map { response in
+      // FORK-ONLY: kept for capture; upstream ignored the response content.
+      guard let updated = response.resources_updated?.assignment else { return nil }
+      return updated.data.toProto(id: updated.id, subjectLevelGetter: self.subjectLevelGetter)
     }
   }
 

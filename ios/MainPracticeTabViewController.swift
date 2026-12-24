@@ -74,7 +74,7 @@ class MainPracticeTabViewController: UITableViewController {
       }
 
       let vc = segue.destination as! ReviewContainerViewController
-      vc.setup(services: services, items: items, isPracticeSession: true)
+      vc.setup(services: services, items: items, isPracticeSession: true, reviewKind: .katakana)
 
     default:
       break

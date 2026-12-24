@@ -1,0 +1,61 @@
+{
+  "format": "test_plan_v1",
+  "leech_threshold_locked": false,
+  "shows_from": {
+    "home_health": "2030-01-01",
+    "review_boxes": "2030-01-01",
+    "history_everywhere": "2030-01-01"
+  },
+  "switches": {
+    "fallen": {
+      "not_before": "2030-01-01",
+      "waits_for": "round_7"
+    },
+    "recovery": {
+      "not_before": "2030-01-01",
+      "waits_for": "round_7"
+    },
+    "leeches": {
+      "not_before": "2030-01-01",
+      "waits_for": "round_7"
+    }
+  },
+  "tests": {
+    "round_7": {
+      "name": "Example round",
+      "about": "A made-up test, to show the format.",
+      "from": "2029-12-01",
+      "to": "2029-12-31",
+      "hides": [
+        "The home screen's health graph"
+      ],
+      "locks": [
+        "Fallen, Recovery and Leeches stay off"
+      ],
+      "leave_alone": "Change nothing about how you review until it ends."
+    },
+    "shaky_climb": {
+      "name": "Example reading",
+      "about": "A made-up test that reads reviews up to a day.",
+      "from": "2029-12-01",
+      "to": "2029-12-31",
+      "cut": "2029-12-01T00:00:00.000Z",
+      "hides": [
+        "Health, for the items it reads"
+      ],
+      "locks": []
+    },
+    "custody": {
+      "name": "Example recovery",
+      "about": "A made-up test that hides an item after a fall.",
+      "from": "2030-01-01",
+      "floor_days": 70,
+      "hides": [
+        "Health, for an item that has fallen"
+      ],
+      "locks": [
+        "Fallen on, Recovery in Reviews"
+      ]
+    }
+  }
+}

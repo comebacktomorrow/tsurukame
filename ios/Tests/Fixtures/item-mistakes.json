@@ -1,0 +1,202 @@
+{
+  "rules_version": "item_mistakes_v2",
+  "about": "Golden vectors for an item's \"Mixed up with\" (web/landscape/lib/model.js `itemPairs`) and \"Mistakes by type\" (src/itemmistakes.js `mistakeTypes`), and the fork's ios/Capture/ItemMistakes.swift. Written by bin/item-vectors; `why` says what each case shows. In a pair, `asked` counts encounters in which this item was taken for `other`, `taken` those in which `other` was taken for it. Both copies run every case.",
+  "pairs": [
+    {
+      "name": "both ways, most first",
+      "why": "item 1 was taken for 2 twice and 2 for it once (3 in all); 3 for it once",
+      "id": 1,
+      "list": [{"s":1,"tgt":2,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e1","prov":"acc"},{"s":1,"tgt":2,"ax":"meaning","tx":"x","day":"2026-10-02","enc":"e2","prov":"acc"},{"s":2,"tgt":1,"ax":"reading","tx":"りょう","day":"2026-10-01","enc":"e3","prov":"acc"},{"s":3,"tgt":1,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e4","prov":"acc"}],
+      "expect": [{"other":2,"asked":2,"taken":1,"days":["2026-10-01","2026-10-02"],"axes":["meaning","reading"],"provs":["acc"]},{"other":3,"asked":0,"taken":1,"days":["2026-10-01"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "a retry in the same encounter counts once",
+      "why": "two tries in e1, both taken for 2: one",
+      "id": 1,
+      "list": [{"s":1,"tgt":2,"ax":"meaning","tx":"area","day":"2026-10-01","enc":"e1","prov":"acc"},{"s":1,"tgt":2,"ax":"meaning","tx":"region","day":"2026-10-01","enc":"e1","prov":"acc"}],
+      "expect": [{"other":2,"asked":1,"taken":0,"days":["2026-10-01"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "a tie goes to more days, then the lower id",
+      "why": "4 on two days before 2 on one; 2 before 3",
+      "id": 1,
+      "list": [{"s":1,"tgt":3,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e1","prov":"acc"},{"s":1,"tgt":2,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e2","prov":"acc"},{"s":1,"tgt":4,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e3","prov":"acc"},{"s":1,"tgt":4,"ax":"meaning","tx":"x","day":"2026-10-05","enc":"e4","prov":"acc"},{"s":1,"tgt":3,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e5","prov":"acc"},{"s":1,"tgt":2,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e6","prov":"acc"}],
+      "expect": [{"other":4,"asked":2,"taken":0,"days":["2026-10-01","2026-10-05"],"axes":["meaning"],"provs":["acc"]},{"other":2,"asked":2,"taken":0,"days":["2026-10-01"],"axes":["meaning"],"provs":["acc"]},{"other":3,"asked":2,"taken":0,"days":["2026-10-01"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "no item named is no pair",
+      "why": "a route or an ambiguous match has no target",
+      "id": 1,
+      "list": [{"s":1,"tgt":null,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e1","prov":"route"}],
+      "expect": []
+    },
+    {
+      "name": "other items' pairs are not this one's",
+      "why": "2 taken for 3",
+      "id": 1,
+      "list": [{"s":2,"tgt":3,"ax":"meaning","tx":"x","day":"2026-10-01","enc":"e1","prov":"acc"}],
+      "expect": []
+    },
+    {
+      "name": "域 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 110,
+      "list": [{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-22","enc":"8289eb28-579d-4c09-b86f-f319ce14c491","prov":"match"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-25","enc":"fedda989-4da1-4446-b642-9bd37cf064ca","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-25","enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-09-25","enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-26","enc":"7eed8873-47ea-45d7-8357-6f3da471153d","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-26","enc":"b5d17a4c-14d9-4a78-9499-1b16e3062058","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-26","enc":"e34ea9ad-a261-4981-b296-56624dcf51a5","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-26","enc":"9cdb3660-660f-4b83-b0ef-d02d0f5f8886","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territoru","day":"2026-09-27","enc":"2d15e427-cbf0-4ff0-9ba8-c8c97dd6bcbc","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-27","enc":"a62a97c8-11b0-4530-9ec5-b0e59ed8dde3","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-27","enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-27","enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-28","enc":"c9899faf-edb3-481d-aafa-a9c755096255","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-28","enc":"e7007c75-cc74-4cc0-8693-b3fdeb3f9790","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-28","enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-09-28","enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-28","enc":"c9ba4421-b4a1-4ec1-ae2a-e3b06e283d65","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-30","enc":"b74d9c37-df29-4d0e-aeed-282b29a7de50","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-10-04","enc":"aeccea96-2c44-490e-a414-9f83a4d2da9c","prov":"acc"},{"s":107,"tgt":110,"ax":"meaning","tx":"region","day":"2026-11-17","enc":"8bad412d-594c-48ec-a04d-9ac94a68541b","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":107,"ax":"meaning","tx":"decrease","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":107,"ax":"meaning","tx":"decrease","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":107,"tgt":110,"ax":"meaning","tx":"region","day":"2026-11-29","enc":"f73928e6-4a42-4f76-82a1-b32cacefad73","prov":"acc"},{"s":110,"tgt":101,"ax":"meaning","tx":"pond","day":"2026-12-13","enc":"476a4588-728b-4907-aef0-0f050aabf823","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-12-13","enc":"476a4588-728b-4907-aef0-0f050aabf823","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-12-15","enc":"3b15c889-c86a-4e66-a206-783ffc770e50","prov":"acc"}],
+      "expect": [{"other":109,"asked":9,"taken":11,"days":["2026-09-22","2026-09-24","2026-09-25","2026-09-26","2026-09-27","2026-09-28","2026-09-30","2026-10-04","2026-11-22","2026-12-13","2026-12-15"],"axes":["meaning","reading"],"provs":["acc","match"]},{"other":107,"asked":1,"taken":2,"days":["2026-11-17","2026-11-22","2026-11-29"],"axes":["meaning"],"provs":["acc"]},{"other":101,"asked":1,"taken":0,"days":["2026-12-13"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "領 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 109,
+      "list": [{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-22","enc":"8289eb28-579d-4c09-b86f-f319ce14c491","prov":"match"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-24","enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-25","enc":"fedda989-4da1-4446-b642-9bd37cf064ca","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-25","enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-09-25","enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-26","enc":"7eed8873-47ea-45d7-8357-6f3da471153d","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-26","enc":"b5d17a4c-14d9-4a78-9499-1b16e3062058","prov":"acc"},{"s":109,"tgt":104,"ax":"meaning","tx":"head","day":"2026-09-26","enc":"6a6cb1a2-328b-4d38-a982-55b203548f7e","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-26","enc":"e34ea9ad-a261-4981-b296-56624dcf51a5","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-26","enc":"9cdb3660-660f-4b83-b0ef-d02d0f5f8886","prov":"acc"},{"s":109,"tgt":106,"ax":"meaning","tx":"stubborn","day":"2026-09-27","enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territoru","day":"2026-09-27","enc":"2d15e427-cbf0-4ff0-9ba8-c8c97dd6bcbc","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-27","enc":"a62a97c8-11b0-4530-9ec5-b0e59ed8dde3","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-27","enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-27","enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-28","enc":"c9899faf-edb3-481d-aafa-a9c755096255","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-28","enc":"e7007c75-cc74-4cc0-8693-b3fdeb3f9790","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-09-28","enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-09-28","enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","prov":"acc"},{"s":109,"tgt":110,"ax":"reading","tx":"いき","day":"2026-09-28","enc":"c9ba4421-b4a1-4ec1-ae2a-e3b06e283d65","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-09-30","enc":"b74d9c37-df29-4d0e-aeed-282b29a7de50","prov":"acc"},{"s":109,"tgt":110,"ax":"meaning","tx":"region","day":"2026-10-04","enc":"aeccea96-2c44-490e-a414-9f83a4d2da9c","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-11-22","enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","prov":"acc"},{"s":106,"tgt":109,"ax":"meaning","tx":"territoru","day":"2026-12-13","enc":"8603b5c5-ebed-4a07-a102-d4373142e113","prov":"acc"},{"s":110,"tgt":109,"ax":"meaning","tx":"territory","day":"2026-12-13","enc":"476a4588-728b-4907-aef0-0f050aabf823","prov":"acc"},{"s":110,"tgt":109,"ax":"reading","tx":"りょう","day":"2026-12-15","enc":"3b15c889-c86a-4e66-a206-783ffc770e50","prov":"acc"}],
+      "expect": [{"other":110,"asked":11,"taken":9,"days":["2026-09-22","2026-09-24","2026-09-25","2026-09-26","2026-09-27","2026-09-28","2026-09-30","2026-10-04","2026-11-22","2026-12-13","2026-12-15"],"axes":["meaning","reading"],"provs":["acc","match"]},{"other":106,"asked":1,"taken":1,"days":["2026-09-27","2026-12-13"],"axes":["meaning"],"provs":["acc"]},{"other":104,"asked":1,"taken":0,"days":["2026-09-26"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "資本 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 113,
+      "list": [{"s":113,"tgt":108,"ax":"meaning","tx":"resources","day":"2026-09-24","enc":"9cf9c09b-b43e-4a31-b495-aaa3ce79269f","prov":"acc"},{"s":114,"tgt":113,"ax":"meaning","tx":"capital","day":"2026-10-30","enc":"84f46f80-2171-4146-a3be-e41ec811f7ed","prov":"acc"},{"s":113,"tgt":108,"ax":"meaning","tx":"resources","day":"2026-11-14","enc":"751d922d-96cd-40d4-bc4d-3c4eddf6ef75","prov":"acc"}],
+      "expect": [{"other":108,"asked":2,"taken":0,"days":["2026-09-24","2026-11-14"],"axes":["meaning"],"provs":["acc"]},{"other":114,"asked":0,"taken":1,"days":["2026-10-30"],"axes":["meaning"],"provs":["acc"]}]
+    },
+    {
+      "name": "相 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 103,
+      "list": [{"s":103,"tgt":102,"ax":"reading","tx":"くび","day":"2026-12-04","enc":"cf15a7e2-50da-4b53-a146-8f885e98db9b","prov":"acc"}],
+      "expect": [{"other":102,"asked":1,"taken":0,"days":["2026-12-04"],"axes":["reading"],"provs":["acc"]}]
+    },
+    {
+      "name": "反応 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 115,
+      "list": [{"s":115,"tgt":116,"ax":"reading","tx":"たいおう","day":"2026-11-20","enc":"1b4c5bdd-7c5f-43b1-a9e0-3175bfdefa52","prov":"acc"},{"s":115,"tgt":105,"ax":"reading","tx":"へんおう","day":"2026-12-01","enc":"3d16177a-7108-422b-b338-9f15494908a0","prov":"acc"},{"s":115,"tgt":105,"ax":"reading","tx":"かおう","day":"2026-12-01","enc":"3d16177a-7108-422b-b338-9f15494908a0","prov":"acc"},{"s":115,"tgt":111,"ax":"meaning","tx":"reply","day":"2026-12-15","enc":"df58d237-c83e-4fb6-b44c-d0941c255baa","prov":"acc"},{"s":115,"tgt":105,"ax":"reading","tx":"かのう","day":"2026-12-15","enc":"df58d237-c83e-4fb6-b44c-d0941c255baa","prov":"acc"}],
+      "expect": [{"other":105,"asked":2,"taken":0,"days":["2026-12-01","2026-12-15"],"axes":["reading"],"provs":["acc"]},{"other":111,"asked":1,"taken":0,"days":["2026-12-15"],"axes":["meaning"],"provs":["acc"]},{"other":116,"asked":1,"taken":0,"days":["2026-11-20"],"axes":["reading"],"provs":["acc"]}]
+    },
+    {
+      "name": "岩塩 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "id": 118,
+      "list": [{"s":118,"tgt":119,"ax":"meaning","tx":"table salt","day":"2026-09-21","enc":"5704c390-ceaa-4e7e-b0da-14e028f116fc","prov":"match"},{"s":118,"tgt":117,"ax":"reading","tx":"いわば","day":"2026-09-23","enc":"7b2dad4c-9414-485a-83e5-e1d007c51916","prov":"match"},{"s":118,"tgt":112,"ax":"reading","tx":"かんえん","day":"2026-09-26","enc":"24da5bbe-82b1-47ed-85a7-20f70b3373c9","prov":"acc"}],
+      "expect": [{"other":112,"asked":1,"taken":0,"days":["2026-09-26"],"axes":["reading"],"provs":["acc"]},{"other":117,"asked":1,"taken":0,"days":["2026-09-23"],"axes":["reading"],"provs":["match"]},{"other":119,"asked":1,"taken":0,"days":["2026-09-21"],"axes":["meaning"],"provs":["match"]}]
+    }
+  ],
+  "types": [
+    {
+      "name": "an item first, then the route",
+      "why": "an account names item 7; a typo with no item",
+      "wrongs": [{"enc":"e1","ax":"meaning","typed":"seven","accepted":["さい"],"tgt":7,"route":"another_character"},{"enc":"e2","ax":"meaning","typed":"sevne","accepted":["さい"],"tgt":null,"route":"typo"}],
+      "context": {},
+      "expect": {"meaning":[{"item":7,"n":1},{"name":"Typo","n":1}],"reading":[]}
+    },
+    {
+      "name": "every route by its name",
+      "why": "the fork's words; \"as labelled\" and \"near miss\" defer to the kana diff, and a near miss it can't name stays one",
+      "wrongs": [{"enc":"e0","ax":"meaning","typed":"x","accepted":["さい"],"tgt":null,"route":"misremembered"},{"enc":"e1","ax":"meaning","typed":"x","accepted":["さい"],"tgt":null,"route":"near_miss"},{"enc":"e2","ax":"meaning","typed":"x","accepted":["さい"],"tgt":null,"route":"drew_a_blank"},{"enc":"e3","ax":"meaning","typed":"x","accepted":["さい"],"tgt":null,"route":"something_else"},{"enc":"e4","ax":"meaning","typed":"x","accepted":["さい"],"tgt":null,"route":"another_character"},{"enc":"e9","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":"as_labelled"},{"enc":"e10","ax":"reading","typed":"さいい","accepted":["さい"],"tgt":null,"route":"near_miss"},{"enc":"e11","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":null,"route":"near_miss"}],
+      "context": {},
+      "expect": {"meaning":[{"name":"Another item","n":1},{"name":"Forgot","n":1},{"name":"Misremembered it","n":1},{"name":"Near miss","n":1},{"name":"Note","n":1}],"reading":[{"name":"Length","n":1},{"name":"Near miss","n":1},{"name":"Voicing","n":1}]}
+    },
+    {
+      "name": "a slip on the right reading",
+      "why": "voicing, length, vowel, consonant: the first change names it",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e2","ax":"reading","typed":"さいい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e3","ax":"reading","typed":"さえ","accepted":["さい"],"tgt":null,"route":null},{"enc":"e4","ax":"reading","typed":"たい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e5","ax":"reading","typed":"ザイ","accepted":["さい"],"tgt":null,"route":null}],
+      "context": {},
+      "expect": {"meaning":[],"reading":[{"name":"Voicing","n":2},{"name":"Consonant","n":1},{"name":"Length","n":1},{"name":"Vowel","n":1}]}
+    },
+    {
+      "name": "another reading of the item",
+      "why": "its kun-yomi, not accepted here; exact, so not a slip",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"あたい","accepted":["か"],"tgt":null,"route":null}],
+      "context": {"readings":["か","あたい"]},
+      "expect": {"meaning":[],"reading":[{"name":"Other reading","n":1}]}
+    },
+    {
+      "name": "a reading of its own kanji",
+      "why": "ほん for 資本 (しほん): 本 on its own",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"ほん","accepted":["しほん"],"tgt":null,"route":null},{"enc":"e2","ax":"reading","typed":"もと","accepted":["しほん"],"tgt":null,"route":null}],
+      "context": {"readings":["しほん"],"own":["し","ほん","もと"]},
+      "expect": {"meaning":[],"reading":[{"name":"Its own kanji","n":2}]}
+    },
+    {
+      "name": "nothing says",
+      "why": "far from every reading, and a meaning with no account",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":null,"route":null},{"enc":"e2","ax":"meaning","typed":"banana","accepted":["さい"],"tgt":null,"route":null}],
+      "context": {},
+      "expect": {"meaning":[{"name":"Unlabelled","n":1}],"reading":[{"name":"Unlabelled","n":1}]}
+    },
+    {
+      "name": "once per encounter and type",
+      "why": "a retry with the same slip is one; a different type in the same encounter is another",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e1","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e1","ax":"reading","typed":"さいい","accepted":["さい"],"tgt":null,"route":null},{"enc":"e2","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":null}],
+      "context": {},
+      "expect": {"meaning":[],"reading":[{"name":"Voicing","n":2},{"name":"Length","n":1}]}
+    },
+    {
+      "name": "the reading split last",
+      "why": "it names what nothing else can; a slip, an item and an account all come first",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":null,"route":null,"split":"Looks alike"},{"enc":"e2","ax":"reading","typed":"ざい","accepted":["さい"],"tgt":null,"route":null,"split":"Other reading"},{"enc":"e3","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":7,"route":null,"split":"Looks alike"},{"enc":"e4","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":null,"route":"near_miss","split":"Looks alike"},{"enc":"e5","ax":"reading","typed":"のぞみ","accepted":["さい"],"tgt":null,"route":"drew_a_blank","split":"Looks alike"}],
+      "context": {},
+      "expect": {"meaning":[],"reading":[{"item":7,"n":1},{"name":"Forgot","n":1},{"name":"Looks alike","n":1},{"name":"Near miss","n":1},{"name":"Voicing","n":1}]}
+    },
+    {
+      "name": "several sounds",
+      "why": "more than two changes, but still near",
+      "wrongs": [{"enc":"e1","ax":"reading","typed":"ごうぎょうでき","accepted":["こうきょうてき"],"tgt":null,"route":null}],
+      "context": {},
+      "expect": {"meaning":[],"reading":[{"name":"Several sounds","n":1}]}
+    },
+    {
+      "name": "域 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"0edb7e14-559b-4b45-9fdf-bce0909456b2","ax":"meaning","typed":"territory","accepted":[],"tgt":109,"route":null},{"enc":"e34ea9ad-a261-4981-b296-56624dcf51a5","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"9cdb3660-660f-4b83-b0ef-d02d0f5f8886","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"2d15e427-cbf0-4ff0-9ba8-c8c97dd6bcbc","ax":"meaning","typed":"territoru","accepted":[],"tgt":109,"route":null},{"enc":"2d15e427-cbf0-4ff0-9ba8-c8c97dd6bcbc","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":null},{"enc":"a62a97c8-11b0-4530-9ec5-b0e59ed8dde3","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"a5ba90a2-f48e-4db6-949b-b9d92b218ab9","ax":"meaning","typed":"territory","accepted":[],"tgt":109,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"meaning","typed":"territory","accepted":[],"tgt":109,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"meaning","typed":"decrease","accepted":[],"tgt":107,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"meaning","typed":"decrease","accepted":[],"tgt":107,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"meaning","typed":"territory","accepted":[],"tgt":109,"route":null},{"enc":"dfb12b38-3db1-4746-9484-9443f6ce09af","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null},{"enc":"476a4588-728b-4907-aef0-0f050aabf823","ax":"meaning","typed":"pond","accepted":[],"tgt":101,"route":null},{"enc":"476a4588-728b-4907-aef0-0f050aabf823","ax":"meaning","typed":"territory","accepted":[],"tgt":109,"route":null},{"enc":"3b15c889-c86a-4e66-a206-783ffc770e50","ax":"reading","typed":"りょう","accepted":["いき"],"tgt":109,"route":null}],
+      "context": {"readings":["いき"],"own":[]},
+      "expect": {"meaning":[{"item":109,"n":5},{"item":101,"n":1},{"item":107,"n":1},{"name":"Unlabelled","n":1}],"reading":[{"item":109,"n":7}]}
+    },
+    {
+      "name": "領 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"8289eb28-579d-4c09-b86f-f319ce14c491","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"8289eb28-579d-4c09-b86f-f319ce14c491","ax":"reading","typed":"いき","accepted":["りょう"],"tgt":null,"route":null},{"enc":"8289eb28-579d-4c09-b86f-f319ce14c491","ax":"reading","typed":"らょう","accepted":["りょう"],"tgt":null,"route":null},{"enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"a15c963f-010c-46c2-85e4-cd3c19ccc085","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"fedda989-4da1-4446-b642-9bd37cf064ca","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"7eed8873-47ea-45d7-8357-6f3da471153d","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"b5d17a4c-14d9-4a78-9499-1b16e3062058","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"6a6cb1a2-328b-4d38-a982-55b203548f7e","ax":"meaning","typed":"head","accepted":[],"tgt":104,"route":null},{"enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","ax":"meaning","typed":"stubborn","accepted":[],"tgt":106,"route":null},{"enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","ax":"reading","typed":"いき","accepted":["りょう"],"tgt":110,"route":null},{"enc":"e5b7517d-0f37-471e-b8e0-4b759f1a0ffe","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"c9899faf-edb3-481d-aafa-a9c755096255","ax":"reading","typed":"いき","accepted":["りょう"],"tgt":110,"route":null},{"enc":"e7007c75-cc74-4cc0-8693-b3fdeb3f9790","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"c9899faf-edb3-481d-aafa-a9c755096255","ax":"reading","typed":"いき","accepted":["りょう"],"tgt":null,"route":null},{"enc":"c9ba4421-b4a1-4ec1-ae2a-e3b06e283d65","ax":"reading","typed":"いき","accepted":["りょう"],"tgt":110,"route":null},{"enc":"b74d9c37-df29-4d0e-aeed-282b29a7de50","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null},{"enc":"aeccea96-2c44-490e-a414-9f83a4d2da9c","ax":"meaning","typed":"region","accepted":[],"tgt":110,"route":null}],
+      "context": {"readings":["りょう"],"own":[]},
+      "expect": {"meaning":[{"item":110,"n":9},{"item":104,"n":1},{"item":106,"n":1}],"reading":[{"item":110,"n":3},{"name":"Unlabelled","n":2}]}
+    },
+    {
+      "name": "資本 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"9cf9c09b-b43e-4a31-b495-aaa3ce79269f","ax":"meaning","typed":"resources","accepted":[],"tgt":108,"route":null},{"enc":"751d922d-96cd-40d4-bc4d-3c4eddf6ef75","ax":"meaning","typed":"resources","accepted":[],"tgt":108,"route":null}],
+      "context": {"readings":["しほん"],"own":["ほん","もと","し"]},
+      "expect": {"meaning":[{"item":108,"n":2}],"reading":[]}
+    },
+    {
+      "name": "相 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"cf15a7e2-50da-4b53-a146-8f885e98db9b","ax":"reading","typed":"あ","accepted":["そう","しょう","あい"],"tgt":null,"route":"drew_a_blank"},{"enc":"cf15a7e2-50da-4b53-a146-8f885e98db9b","ax":"reading","typed":"くび","accepted":["そう","しょう","あい"],"tgt":102,"route":null}],
+      "context": {"readings":["そう","しょう","あい"],"own":[]},
+      "expect": {"meaning":[],"reading":[{"item":102,"n":1},{"name":"Forgot","n":1}]}
+    },
+    {
+      "name": "反応 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"630204ed-3915-4c7f-a276-16095adcc656","ax":"reading","typed":"はんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"2640f166-f49c-4b44-88b7-56e67408bf94","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"2640f166-f49c-4b44-88b7-56e67408bf94","ax":"reading","typed":"へんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"1b4c5bdd-7c5f-43b1-a9e0-3175bfdefa52","ax":"reading","typed":"たいおう","accepted":["はんのう"],"tgt":116,"route":null},{"enc":"f1d0b4f6-0624-43c1-b67a-d1ae9a215fb4","ax":"reading","typed":"はんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"f1d0b4f6-0624-43c1-b67a-d1ae9a215fb4","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"3d16177a-7108-422b-b338-9f15494908a0","ax":"reading","typed":"あ","accepted":["はんのう"],"tgt":null,"route":"drew_a_blank"},{"enc":"3d16177a-7108-422b-b338-9f15494908a0","ax":"reading","typed":"へんおう","accepted":["はんのう"],"tgt":105,"route":null},{"enc":"3d16177a-7108-422b-b338-9f15494908a0","ax":"reading","typed":"はんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"3d16177a-7108-422b-b338-9f15494908a0","ax":"reading","typed":"かおう","accepted":["はんのう"],"tgt":105,"route":null},{"enc":"002c9fc6-bbd7-4f92-8aca-4d1ff6c9b20b","ax":"reading","typed":"へんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"002c9fc6-bbd7-4f92-8aca-4d1ff6c9b20b","ax":"reading","typed":"はんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"002c9fc6-bbd7-4f92-8aca-4d1ff6c9b20b","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"drew_a_blank"},{"enc":"e08a25e4-c311-4471-a0ca-51695d0e69ef","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"918c838f-8c2c-430b-9f9e-e3fb8c6dd8f6","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"918c838f-8c2c-430b-9f9e-e3fb8c6dd8f6","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"abfe4a76-ecd0-427c-bc69-819369a55ddd","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"e08a25e4-c311-4471-a0ca-51695d0e69ef","ax":"reading","typed":"はんおう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"abfe4a76-ecd0-427c-bc69-819369a55ddd","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"8cc57de7-9a95-4c40-a8c9-61f063d840a4","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"abfe4a76-ecd0-427c-bc69-819369a55ddd","ax":"reading","typed":"へんのう","accepted":["はんのう"],"tgt":null,"route":"near_miss"},{"enc":"abfe4a76-ecd0-427c-bc69-819369a55ddd","ax":"meaning","typed":"q","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"9331a623-355f-46ff-bdd2-8b2ea17f12bb","ax":"meaning","typed":"a","accepted":[],"tgt":null,"route":"drew_a_blank"},{"enc":"df58d237-c83e-4fb6-b44c-d0941c255baa","ax":"meaning","typed":"reply","accepted":[],"tgt":111,"route":null},{"enc":"df58d237-c83e-4fb6-b44c-d0941c255baa","ax":"reading","typed":"かのう","accepted":["はんのう"],"tgt":105,"route":null}],
+      "context": {"readings":["はんのう"],"own":["はん","そ","おう","こた"]},
+      "expect": {"meaning":[{"name":"Forgot","n":4},{"item":111,"n":1}],"reading":[{"name":"Consonant","n":5},{"name":"Vowel","n":5},{"item":105,"n":2},{"name":"Forgot","n":2},{"item":116,"n":1}]}
+    },
+    {
+      "name": "岩塩 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "wrongs": [{"enc":"f409ec8f-29ea-4d2e-8c47-96f8c47acd95","ax":"reading","typed":"せきいん","accepted":["がんえん"],"tgt":null,"route":null},{"enc":"5704c390-ceaa-4e7e-b0da-14e028f116fc","ax":"meaning","typed":"table salt","accepted":[],"tgt":119,"route":null},{"enc":"f409ec8f-29ea-4d2e-8c47-96f8c47acd95","ax":"reading","typed":"きしいん","accepted":["がんえん"],"tgt":null,"route":null},{"enc":"7b2dad4c-9414-485a-83e5-e1d007c51916","ax":"reading","typed":"いわば","accepted":["がんえん"],"tgt":117,"route":null},{"enc":"618261ce-1e7a-4a14-986c-d83afd93f3bd","ax":"reading","typed":"がんいん","accepted":["がんえん"],"tgt":null,"route":"typo"},{"enc":"24da5bbe-82b1-47ed-85a7-20f70b3373c9","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":112,"route":null},{"enc":"006dd870-a5f8-429a-aa05-d098e493a568","ax":"reading","typed":"げんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"7c4e7a96-43c9-440c-a77c-cf34a711003d","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":null,"route":"drew_a_blank"},{"enc":"7c4e7a96-43c9-440c-a77c-cf34a711003d","ax":"reading","typed":"げんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"76bf6bd9-0aa1-43d0-907d-d372b2564137","ax":"reading","typed":"げんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"94684cb2-4e73-404b-84b1-36401de9a665","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"70d43567-87b9-42b9-abf8-23fcf325a041","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":null,"route":"drew_a_blank"},{"enc":"70d43567-87b9-42b9-abf8-23fcf325a041","ax":"reading","typed":"げんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"bfc12828-8741-47c7-a1b7-bbb2f1bbcf59","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"190c4b81-34ad-4485-878e-0900f8b9d126","ax":"reading","typed":"せきえん","accepted":["がんえん"],"tgt":null,"route":"near_miss"},{"enc":"190c4b81-34ad-4485-878e-0900f8b9d126","ax":"reading","typed":"かんえん","accepted":["がんえん"],"tgt":null,"route":"drew_a_blank"}],
+      "context": {"readings":["がんえん"],"own":["いわ","がん","しお","えん"]},
+      "expect": {"meaning":[{"item":119,"n":1}],"reading":[{"name":"Vowel","n":4},{"name":"Forgot","n":3},{"name":"Voicing","n":2},{"item":112,"n":1},{"item":117,"n":1},{"name":"Other slip","n":1},{"name":"Typo","n":1},{"name":"Unlabelled","n":1}]}
+    }
+  ]
+}

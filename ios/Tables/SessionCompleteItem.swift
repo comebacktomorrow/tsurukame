@@ -19,10 +19,20 @@ import Foundation
 class SessionCompleteItem: TableModelItem {
   let correct: Int
   let total: Int
+  /// FORK-ONLY (F4): a practice session's end sets its own title and two cards.
+  var title = "Session complete"
+  var cards: [(value: String, caption: String)]?
 
   init(correct: Int, total: Int) {
     self.correct = correct
     self.total = total
+  }
+
+  /// FORK-ONLY (F4): the same header with its own title and cards.
+  convenience init(title: String, cards: [(value: String, caption: String)]) {
+    self.init(correct: 0, total: 0)
+    self.title = title
+    self.cards = cards
   }
 
   var accuracyText: String {
@@ -38,17 +48,23 @@ class SessionCompleteCell: TableModelCell {
   @TypedModelItem var item: SessionCompleteItem
 
   private let accuracyCard = SessionStatCard()
+  private let illustration = UIImageView()
   private let correctCard = SessionStatCard()
+  private let titleLabel = UILabel()
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
     super.init(style: style, reuseIdentifier: reuseIdentifier)
     selectionStyle = .none
 
-    let illustration = UIImageView(image: Asset.sessionComplete.image)
+    illustration.image = Asset.sessionComplete.image
     illustration.contentMode = .scaleAspectFit
     illustration.isAccessibilityElement = false
+    // FORK-ONLY (review-flow prototype): the picture can be turned off in Capture settings.
+    illustration.isHidden = !CaptureSettings.showSessionCompletePicture
+    let pictureHeight = illustration.heightAnchor.constraint(equalToConstant: 180)
+    pictureHeight.priority = UILayoutPriority(999) // so a hidden picture can collapse
 
-    let title = UILabel()
+    let title = titleLabel
     title.text = "Session complete"
     title.font = UIFont.systemFont(ofSize: 30, weight: .heavy)
     title.textColor = TKMStyle.Color.label
@@ -67,7 +83,7 @@ class SessionCompleteCell: TableModelCell {
     stack.translatesAutoresizingMaskIntoConstraints = false
     contentView.addSubview(stack)
     NSLayoutConstraint.activate([
-      illustration.heightAnchor.constraint(equalToConstant: 180),
+      pictureHeight,
       cards.heightAnchor.constraint(equalToConstant: 84),
       stack.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
       stack.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
@@ -82,7 +98,15 @@ class SessionCompleteCell: TableModelCell {
   }
 
   override func update() {
+    // FORK-ONLY (review-flow prototype): follows the Capture setting each time it's drawn.
+    illustration.isHidden = !CaptureSettings.showSessionCompletePicture
     backgroundConfiguration = UIBackgroundConfiguration.clear()
+    titleLabel.text = item.title
+    if let cards = item.cards, cards.count == 2 {
+      accuracyCard.set(value: cards[0].value, caption: cards[0].caption)
+      correctCard.set(value: cards[1].value, caption: cards[1].caption)
+      return
+    }
     accuracyCard.set(value: item.accuracyText, caption: "Accuracy")
     correctCard.set(value: "\(item.correct)/\(item.total)", caption: "Correct")
   }

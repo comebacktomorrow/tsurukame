@@ -1,0 +1,36 @@
+{
+  "rules_version": "wrong_rates_v1",
+  "about": "Golden vectors for the average wrong rates (src/wrongrates.js; the fork's ios/Capture/WrongRates.swift). Written by bin/health-vectors. `rates` is the wrong and total answers of each type, five-level band (band 0 is levels 1 to 5) and side, over the learnt items not hidden; `expected` is what they predict each item gets wrong, to two places.",
+  "items": [
+    {"why":"level 1 and level 5 are one band","id":1,"type":"kanji","level":1,"learnt":true,"hidden":false,"meaning":[1,9],"reading":[2,8]},
+    {"why":"with the one above: meaning 4 of 30, reading 2 of 30","id":2,"type":"kanji","level":5,"learnt":true,"hidden":false,"meaning":[3,17],"reading":[0,20]},
+    {"why":"level 6 starts the next band","id":3,"type":"kanji","level":6,"learnt":true,"hidden":false,"meaning":[5,5],"reading":[1,2]},
+    {"why":"hidden: not counted","id":4,"type":"kanji","level":2,"learnt":true,"hidden":true,"meaning":[50,0],"reading":[50,0]},
+    {"why":"its lesson not done: not counted","id":5,"type":"kanji","level":2,"learnt":false,"hidden":false,"meaning":[50,0],"reading":[50,0]},
+    {"why":"never asked for its reading: only the meaning counts","id":6,"type":"kanji","level":7,"learnt":true,"hidden":false,"meaning":[1,0],"reading":[0,0]},
+    {"why":"a radical has no reading, whatever the counts say","id":7,"type":"radical","level":3,"learnt":true,"hidden":false,"meaning":[0,7],"reading":[1,1]},
+    {"why":"a kana-only word is a type of its own, with no reading","id":8,"type":"kana_vocabulary","level":3,"learnt":true,"hidden":false,"meaning":[2,5],"reading":[1,1]},
+    {"why":"a word","id":9,"type":"vocabulary","level":60,"learnt":true,"hidden":false,"meaning":[1,2],"reading":[2,1]}
+  ],
+  "rates": [
+    {"type":"kana_vocabulary","band":0,"axis":"meaning","wrong":2,"total":7},
+    {"type":"kanji","band":0,"axis":"meaning","wrong":4,"total":30},
+    {"type":"kanji","band":1,"axis":"meaning","wrong":6,"total":11},
+    {"type":"radical","band":0,"axis":"meaning","wrong":0,"total":7},
+    {"type":"vocabulary","band":11,"axis":"meaning","wrong":1,"total":3},
+    {"type":"kanji","band":0,"axis":"reading","wrong":2,"total":30},
+    {"type":"kanji","band":1,"axis":"reading","wrong":1,"total":3},
+    {"type":"vocabulary","band":11,"axis":"reading","wrong":2,"total":3}
+  ],
+  "expected": [
+    {"id":1,"meaning":1.33,"reading":0.67},
+    {"id":2,"meaning":2.67,"reading":1.33},
+    {"id":3,"meaning":5.45,"reading":1},
+    {"id":4,"meaning":6.67,"reading":3.33},
+    {"id":5,"meaning":6.67,"reading":3.33},
+    {"id":6,"meaning":0.55,"reading":null},
+    {"id":7,"meaning":0,"reading":null},
+    {"id":8,"meaning":2,"reading":null},
+    {"id":9,"meaning":1,"reading":2}
+  ]
+}

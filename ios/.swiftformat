@@ -3,6 +3,15 @@
 --exclude Generated
 --header "Copyright David Sansome\n//\nLicensed under the Apache License, Version 2.0 (the \"License\");\nyou may not use this file except in compliance with the License.\nYou may obtain a copy of the License at\n//\n    http://www.apache.org/licenses/LICENSE-2.0\n//\nUnless required by applicable law or agreed to in writing, software\ndistributed under the License is distributed on an \"AS IS\" BASIS,\nWITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\nSee the License for the specific language governing permissions and\nlimitations under the License."
 
+# FORK-LOCAL — DO NOT SEND UPSTREAM. Revert before opening any upstream PR.
+# The --header above uses {year}, which expands to the CURRENT year, so the first
+# build of each new year rewrites the header of every source file and dirties the
+# whole tree. Pinning a literal year is not a fix: the files carry a mix of 2025
+# and 2026 upstream, so any single value rewrites one group or the other. We
+# disable the rule instead, which leaves every existing header exactly as upstream
+# wrote it. Trade-off: new files need their licence header added by hand.
+--disable fileHeader
+
 --disable wrapMultilineStatementBraces
 --indent 2
 --semicolons never

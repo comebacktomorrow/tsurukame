@@ -128,6 +128,13 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
   private var queue: DispatchQueue?
   private lazy var cards = TableCards(tableView: tableView)
 
+  // FORK-ONLY (attempt capture, 2026-09-24). Searching from the in-review annotation screen must
+  // not show the answer: it listed the asked 領 with its reading and meaning. `include` leaves out
+  // what may not be offered (the asked item, anything not learnt), and `hideAnswers` shows each
+  // result's characters only.
+  var include: ((TKMSubject) -> Bool)?
+  var hideAnswers = false
+
   func setup(services: TKMServices, delegate: SearchResultViewControllerDelegate) {
     self.services = services
     self.delegate = delegate
@@ -319,7 +326,8 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
 
       var results = [TKMSubject]()
       for subject in self.allSubjects! {
-        if subjectMatchesQuery(subject: subject, query: query, kanaQuery: kanaQuery) {
+        if subjectMatchesQuery(subject: subject, query: query, kanaQuery: kanaQuery),
+           self.include?(subject) ?? true {
           results.append(subject)
         }
       }
@@ -346,6 +354,10 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
         return false
       }
 
+      // FORK-ONLY (2026-11-30): a radical and the kanji drawn the same are one row, the kanji's,
+      // where the kanji may be offered: the pair screen records both ids for it.
+      results = self.foldingRadicals(results)
+
       if results.count > kMaxResults {
         results.removeLast(results.count - kMaxResults)
       }
@@ -366,7 +378,10 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
         model.addSection()
         for subject in results {
           let assignment = self.services.localCachingClient.getAssignment(subjectId: subject.id)
-          model.add(SubjectListItem(subject: subject, assignment: assignment, delegate: self))
+          let item = SubjectListItem(subject: subject, assignment: assignment, delegate: self)
+          if self.hideAnswers { item.showAnswers = false }
+          item.showLevel = true // FORK-ONLY (2026-11-30): every row says its level
+          model.add(item)
         }
         self.cards.prepare(model)
         self.model = model
@@ -377,6 +392,34 @@ class SearchResultViewController: UITableViewController, UISearchBarDelegate,
         }
       }
     }
+  }
+
+  // MARK: - FORK-ONLY: one row for a radical and its kanji (2026-11-30)
+
+  private var kanjiByCharacters: [String: TKMSubject]?
+
+  /// `results` with each radical whose characters are a kanji's replaced by that kanji, when the
+  /// kanji may be offered, and each subject listed once, in the order first reached.
+  private func foldingRadicals(_ results: [TKMSubject]) -> [TKMSubject] {
+    if kanjiByCharacters == nil {
+      var map = [String: TKMSubject]()
+      for subject in allSubjects ?? [] where subject.subjectType == .kanji
+        && !subject.japanese.isEmpty {
+        map[subject.japanese] = subject
+      }
+      kanjiByCharacters = map
+    }
+    var seen = Set<Int64>()
+    var out = [TKMSubject]()
+    for subject in results {
+      var row = subject
+      if subject.subjectType == .radical, !subject.japanese.isEmpty,
+         let kanji = kanjiByCharacters?[subject.japanese], include?(kanji) ?? true {
+        row = kanji
+      }
+      if seen.insert(row.id).inserted { out.append(row) }
+    }
+    return out
   }
 
   // MARK: - SubjectDelegate

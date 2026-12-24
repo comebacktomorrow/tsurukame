@@ -64,12 +64,20 @@ class ReviewSettingsViewController: SettingsTableViewController, TKMViewControll
                                          hidden: !Settings
                                            .reviewItemsLimitEnabled)
 
-    model.add(BasicModelItem(style: .value1,
-                             title: "Leech threshold",
-                             subtitle: leechThresholdValueText,
-                             accessoryType: .disclosureIndicator) { [unowned self] in self
-        .didTapLeechThreshold()
-      })
+    // FORK-ONLY (D70): the one leech threshold, read-only at 1.0 while the tests run.
+    if CaptureSettings.leechThresholdLocked {
+      model.add(BasicModelItem(style: .value1, title: "Leech threshold",
+                               subtitle: String(format: "%.1f",
+                                                CaptureSettings.reviewAllLeechesThreshold),
+                               accessoryType: .none))
+    } else {
+      model.add(BasicModelItem(style: .value1,
+                               title: "Leech threshold",
+                               subtitle: leechThresholdValueText,
+                               accessoryType: .disclosureIndicator) { [unowned self] in self
+          .didTapLeechThreshold()
+        })
+    }
 
     model.add(section: "Order")
     model.add(BasicModelItem(style: .value1,

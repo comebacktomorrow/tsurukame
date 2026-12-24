@@ -560,7 +560,8 @@ class BurnedReviewFiltersViewController: UIViewController, TKMViewController {
 
     // Navigate to review container using StoryboardScene
     let vc = StoryboardScene.ReviewContainer.initialScene.instantiate()
-    vc.setup(services: services, items: items, isPracticeSession: true)
+    vc.setup(services: services, items: items, isPracticeSession: true,
+             reviewKind: .burned)
     navigationController?.pushViewController(vc, animated: true)
   }
 }

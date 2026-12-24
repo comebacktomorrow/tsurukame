@@ -15,3 +15,8 @@
 /workspace
 /ios/gc_keys.json
 /word_frequency/cache/
+/utils/tile_replay/out/
+/ios/BuildConfigs/Local.xcconfig
+/ios/PackedData/*
+!/ios/PackedData/README.md
+/ios/TestPlan/test-plan.json

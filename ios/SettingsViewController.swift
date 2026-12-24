@@ -20,6 +20,7 @@ private enum SettingsSidebarCategory: Hashable {
   case lessons
   case reviews
   case subjectDetails
+  case capture // FORK-ONLY
   case developer
   case credits
 }
@@ -139,6 +140,15 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
                                        .instantiate())
         })
 
+      model.add(SettingsSidebarRowItem(title: "Capture",
+                                       systemImage: "tray.and.arrow.down",
+                                       isSelected: showSelection && selectedCategory == .capture) {
+          [unowned self] in
+          let capture = CaptureSettingsViewController()
+          capture.services = self.services
+          self.selectSidebarCategory(.capture, detailVC: capture)
+        })
+
       model.add(section: "Diagnostics")
       if let coreVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String,
          let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String {
@@ -193,6 +203,14 @@ class SettingsViewController: SettingsTableViewController, TKMViewController {
                                title: "Radicals, Kanji & Vocabulary",
                                accessoryType: .disclosureIndicator) { [unowned self] in
           self.perform(segue: StoryboardSegue.Settings.subjectDetailsSettings, sender: self)
+        })
+
+      model.add(BasicModelItem(style: .default,
+                               title: "Capture",
+                               accessoryType: .disclosureIndicator) { [unowned self] in
+          let capture = CaptureSettingsViewController()
+          capture.services = self.services
+          self.navigationController?.pushViewController(capture, animated: true)
         })
 
       model.add(section: "Diagnostics")

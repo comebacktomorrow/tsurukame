@@ -205,6 +205,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   private weak var delegate: ReviewViewControllerDelegate!
 
   private var session: ReviewSession!
+  private var capture: CaptureSession!
+  private var retry = RetryLoop()
 
   private var lastMarkAnswerWasFirstTime = false
   private var ankiModeCachedSubmit = false
@@ -338,7 +340,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                     showMenuButton: Bool,
                     showSubjectHistory: Bool,
                     delegate: ReviewViewControllerDelegate,
-                    isPracticeSession: Bool = false) {
+                    isPracticeSession: Bool = false,
+                    reviewKind: CaptureReviewKind? = nil,
+                    reviewStack: LeechRules.Stack = .reviews,
+                    reviewStacks: [Int64: LeechRules.Stack] = [:]) {
     self.services = services
     self.showMenuButton = showMenuButton
     self.showSubjectHistory = showSubjectHistory
@@ -347,6 +352,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     session = ReviewSession(services: services, items: items,
                             isPracticeSession: isPracticeSession)
+    capture = CaptureSession(isPracticeSession: isPracticeSession, reviewKind: reviewKind,
+                             reviewStack: reviewStack, reviewStacks: reviewStacks)
+    capture.prepareCandidates(services.localCachingClient)
   }
 
   public var activeQueueLength: Int {
@@ -432,6 +440,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
 
     subjectDetailsView.setup(services: services, delegate: self)
+    subjectDetailsView.onShowAllFields = { [weak self] in
+      guard let self = self else { return }
+      self.capture.detailsExpanded(subject: self.session.activeSubject)
+    }
 
     answerField.autocapitalizationType = .none
     answerField.delegate = kanaInput
@@ -934,6 +946,22 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    // FORK-ONLY: Forgot on the classification screen asked for the answer card; open it now that
+    // this view is back on screen (see offerClassificationIfNeeded).
+    if revealWhenVisible {
+      revealWhenVisible = false
+      revealAnswerButtonPressed(revealAnswerButton!)
+      return
+    }
+    // FORK-ONLY (2026-11-21): coming back from the classification screen after a wrong answer,
+    // upstream's reveal button had been hidden by the question's own fade finishing late
+    // (animationDidStop), so there was no way to show the answer without Forgot (seen in the
+    // simulator on build 0ca1503). Bring it back while the retry is open.
+    if retry.pending, subjectDetailsView.isHidden, !isAnkiModeActiveForCurrentTask,
+       !Settings.showAnswerImmediately {
+      revealAnswerButton.isHidden = false
+      revealAnswerButton.alpha = 1
+    }
     subjectDetailsView.deselectLastSubjectChipTapped()
     if subjectDetailsView.isHidden {
       DispatchQueue.main.async {
@@ -1069,8 +1097,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   override func prepare(for segue: UIStoryboardSegue, sender: Any?) {
     switch StoryboardSegue.Review(segue) {
     case .reviewSummary:
+      capture.sessionEnded()
       let vc = segue.destination as! ReviewSummaryViewController
-      vc.setup(services: services, items: session.completedReviews)
+      vc.setup(services: services, items: session.completedReviews, capture: capture)
     case .subjectDetails:
       let vc = segue.destination as! SubjectDetailsViewController
       vc.setup(services: services, subject: sender as! TKMSubject)
@@ -1089,6 +1118,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     endLiveActivity()
     if session.completedReviews.isEmpty {
       // There's nothing to show in the summary.
+      capture.sessionEnded()
       navigationController?.popToRootViewController(animated: true)
       return
     }
@@ -1106,6 +1136,8 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
 
     // Choose a random task from the active queue.
     session.nextTask()
+    capture.taskPresented(item: session.activeTask, taskType: session.activeTaskType)
+    retry.reset()
 
     updateViewForCurrentTask()
   }
@@ -1228,7 +1260,10 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       answerField.textColor = TKMStyle.Color.label
       answerField.backgroundColor = .clear
       updateAnswerFieldStyle()
-      answerField.placeholder = taskTypePlaceholder
+      // FORK-ONLY: `attributedPlaceholder`, not `placeholder`. Assigning the plain string keeps the
+      // previous placeholder's attributes, so the red of clearForRetry's placeholder carried over
+      // into the next question's "Your Response".
+      answerField.attributedPlaceholder = NSAttributedString(string: taskTypePlaceholder)
       if let firstReading = session.activeSubject.primaryReadings.first {
         kanaInput.alphabet = (firstReading.hasType && firstReading.type == .onyomi &&
           Settings.useKatakanaForOnyomi) ? .katakana : .hiragana
@@ -1646,8 +1681,20 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   // MARK: - Submitting answers
 
   func answerFieldValueDidChange() {
+    capture.answerTextChanged(answerField.text ?? "")
+    if retry.textChanged(to: answerField.text ?? "") {
+      answerField.textColor = retry.edited ? TKMStyle.Color.label : TKMStyle.Color.accent
+      submitButton.setImage(retry.edited ? tickImage : forwardArrowImage, for: .normal)
+    }
     let text = answerField.text!.trimmingCharacters(in: .whitespaces)
 
+    // FORK-ONLY: after a wrong answer the field is emptied for another go, and an empty field
+    // there means "continue", not "skip" -- so the skip icon, and the button being disabled on
+    // an empty field, only apply before an answer has been given.
+    if retry.pending {
+      submitButton.isEnabled = true
+      return
+    }
     if Settings.allowSkippingReviews {
       let newImage = text.isEmpty ? skipImage : tickImage
       UIView
@@ -1689,12 +1736,28 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     if !submitButton.isEnabled {
       return
     }
-    if Settings.allowSkippingReviews,
+    // FORK-ONLY (prototype round 6): while the capture card shows, the keyboard's return does
+    // nothing; the card's own button moves on.
+    if captureCard != nil { return }
+    // FORK-ONLY (2026-09-25). After the last answer the summary segue is under way but the field
+    // still takes input; a second submit then answered a task that no longer exists, and
+    // ReviewSession.markAnswer crashed removing it from an empty queue (seen in the simulator).
+    if session.activeQueueLength == 0 {
+      return
+    }
+    // FORK-ONLY: `!retry.pending && answerField.isEnabled`. After a wrong answer the field is
+    // empty (see clearForRetry) and after a reveal it is disabled; in both, an empty submit means
+    // "continue". Upstream never met this because it left the wrong text in a disabled field.
+    // Without the guard, build 1165 wrote a `skipped` row when an answer that had already been
+    // given, and revealed, was continued past (seen in David's review, 2026-09-23).
+    if Settings.allowSkippingReviews, !retry.pending, answerField.isEnabled,
        answerField.text!.trimmingCharacters(in: .whitespaces).isEmpty {
+      capture.recordSkipped(via: "empty_submit", subject: session.activeSubject,
+                            studyMaterials: session.activeStudyMaterials)
       markAnswer(.AskAgainLater)
       return
     }
-    if !answerField.isEnabled || isShowingWrongAnswer, !isAnkiModeActiveForCurrentTask {
+    if !answerField.isEnabled || retry.isContinue, !isAnkiModeActiveForCurrentTask {
       if !subjectDetailsView.isHidden {
         subjectDetailsView.saveStudyMaterials()
       }
@@ -1736,6 +1799,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       return
     }
 
+    let rawAnswerText = answerField.text ?? ""
     answerField.text = AnswerChecker.normalizedString(answerField.text ?? "",
                                                       taskType: session.activeTaskType,
                                                       alphabet: kanaInput.alphabet)
@@ -1744,6 +1808,46 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                                            studyMaterials: session.activeStudyMaterials,
                                            taskType: session.activeTaskType,
                                            localCachingClient: services.localCachingClient)
+    capture.recordSubmitted(rawText: rawAnswerText, normalizedText: answerField.text!,
+                            result: result, subject: session.activeSubject,
+                            studyMaterials: session.activeStudyMaterials,
+                            preRevealRetry: retry.pending)
+
+    // FORK-ONLY: a go after a wrong answer, before the reveal. A wrong one never reaches
+    // markAnswer. The checker's own shakes fall through to the ordinary handling below.
+    if retry.pending {
+      if result == .Precise || (result == .Imprecise && !Settings.exactMatch) {
+        // A correction the user typed themselves needs no reveal, and (David, 2026-09-25) it
+        // answers the task: markAnswer(.Correct) is exactly what the re-ask later in the session
+        // used to do, so the item is not asked a second time. WaniKani keeps the first mistake,
+        // unless (David, 2026-09-27) Typo was chosen for it: then the retype is the proof, and
+        // the mistake is undone as "My answer was correct" would undo it. Only when the session
+        // can still undo it (it was the first mark on this axis); otherwise it stands.
+        let typo = retry.typoClaim
+        retry.reset()
+        if let typo = typo, session.lastMarkAnswerWasFirstTime {
+          capture.recordOverride(how: "typo_retyped", subject: session.activeSubject,
+                                 attemptId: typo)
+          markAnswer(.OverrideAnswerCorrect)
+        } else {
+          markAnswer(.Correct)
+        }
+        return
+      }
+      if result == .Incorrect {
+        answerField.textColor = TKMStyle.Color.accent
+        submitButton.setImage(forwardArrowImage, for: .normal)
+        clearForRetry()
+        offerClassificationIfNeeded()
+        return
+      }
+      if result == .IsReadingButWantMeaning {
+        // Not the ordinary case's free credit for the reading: a retry moves nothing.
+        shakeView(answerField)
+        offerClassificationIfNeeded()
+        return
+      }
+    }
 
     switch result {
     case .Precise:
@@ -1765,6 +1869,7 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
       // The user knows the reading so mark it correct if they haven't done it yet.
       session.activeTask.answeredReading = true
     }
+    offerClassificationIfNeeded()
   }
 
   func highlightAndShakeAnswer(ranges: [NSRange]) {
@@ -1826,6 +1931,12 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
         services.audio.play(subjectID: subject.id, delegate: nil)
       }
 
+      // FORK-ONLY (attempt capture): a finished subject's result has just been queued for
+      // WaniKani; record exactly what was queued, while its presentation is still current.
+      if marked.subjectFinished, !isPracticeSession, let finished = session.completedReviews.last {
+        capture.recordEncounterQueued(finished.answer)
+      }
+
       var previousSubjectLabel: UILabel?
       if marked.subjectFinished, showSubjectHistory {
         previousSubjectLabel = copyLabel(questionLabel)
@@ -1851,8 +1962,11 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     // Otherwise show the correct answer.
     if !Settings.showAnswerImmediately, !isAnkiModeActiveForCurrentTask {
       revealAnswerButton.isHidden = false
-      isShowingWrongAnswer = true
-      answerField.tintColor = .clear
+      // FORK-ONLY: the field stays editable for another go (see RetryLoop); upstream locks it
+      // (isShowingWrongAnswer), which would refuse the retry's typing. It is emptied, with the
+      // wrong answer kept as a red placeholder (clearForRetry). The accent text colour is what
+      // AnswerTextField reads as "marked incorrect" for its red outline and fill.
+      clearForRetry()
       updateShortcutHintBar()
       UIView.animate(withDuration: animationDuration,
                      animations: {
@@ -1866,10 +1980,13 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   }
 
   @IBAction func revealAnswerButtonPressed(_: Any) {
+    retry.reset()
     let task = Settings.showFullAnswer ? nil : session.activeTask
     subjectDetailsView.update(withSubject: session.activeSubject,
                               studyMaterials: session.activeStudyMaterials,
                               assignment: session.activeAssignment, task: task)
+    capture.recordReveal(subjectDetailsView.lastRender, subject: session.activeSubject,
+                         showFullAnswer: Settings.showFullAnswer)
 
     let setupContextFunc = { (ctx: AnimationContext) in
       if self.questionLabel.font.fontName != TKMStyle.japaneseFontName {
@@ -1880,6 +1997,269 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
     }
     animateSubjectDetailsView(shown: true, setupContextFunc: setupContextFunc,
                               updateFirstResponder: true)
+  }
+
+  // FORK-ONLY (David, 2026-09-23). After a wrong go the field is emptied, so the next go starts
+  // clean: retyping over the old text produced たばは for は, a wrong attempt that was only the
+  // field's leftovers. What was typed stays visible as a faint red placeholder until something
+  // is typed, and upstream replaces the placeholder at the next task. The loop's "continue"
+  // works on the empty field exactly as it did on the old text.
+  private func clearForRetry() {
+    let wrong = answerField.text ?? ""
+    answerField.attributedPlaceholder = NSAttributedString(string: wrong, attributes: [
+      .foregroundColor: TKMStyle.Color.accent.withAlphaComponent(0.45),
+    ])
+    answerField.text = ""
+    retry.wrongAnswerShown(text: "")
+  }
+
+  // FORK-ONLY (attempt capture, stage 5). The session's index, built in the background from
+  // the same cache the review itself reads -- there is never a network call on this path. Only
+  // what has been learnt is offered (candidate list v5), as of this attempt.
+  private func candidateProvider() -> CandidateProvider {
+    capture.candidateProvider(services.localCachingClient!)
+  }
+
+  // FORK-ONLY (attempt capture, stage 5, redesigned 2026-09-23). Called right after a wrong
+  // attempt, before the reveal -- not deferred to it, because with `showAnswerImmediately` off
+  // several wrong attempts can pile up before a reveal ever happens, and classifying them all at
+  // once afterwards would be exactly the reconstruction-instead-of-recall problem CAPTURE.md
+  // itself warns about. Pushed onto the same navigation stack review already sits on
+  // (`ReviewContainerViewController` is reached via a "show" segue, so this is a real push, not
+  // an overlay); popping it returns here with the keyboard ready for a retry.
+  /// Set by Forgot; viewDidAppear opens the answer card and clears it.
+  private var revealWhenVisible = false
+
+  private func offerClassificationIfNeeded() {
+    guard CaptureSettings.annotationUIEnabled, let pending = capture.pendingAnnotations().last,
+          !capture.repeatsAnAccountedAttempt(pending)
+    else { return }
+    // FORK-ONLY (review-flow prototype round 5, David 2026-11-21): the card used after the review
+    // replaces the classification screen, with the answer hidden until its eye is tapped.
+    let onDismiss: (Bool, String?) -> Void = { [weak self] showAnswer, category in
+      guard let self = self else { return }
+      self.capture.classificationDismissed()
+      if category == "typo" { self.retry.typoChosen(for: pending.attemptId) }
+      // Forgot: straight on to the answer card, as giving up did before capture. Not from here:
+      // this runs while the classification screen is still on top, and laying out the answer
+      // card off screen crashed (ContextSentenceModelCell uses `window!`; David's phone,
+      // 2026-09-25). viewDidAppear opens it once this view is back.
+      if showAnswer { self.revealWhenVisible = true }
+      else { self.answerField.becomeFirstResponder() }
+    }
+    // One card at a time (a quick second submit could open another over it).
+    if captureCard != nil { return }
+    if let reviewed = capture.reviewedAttempts.first(where: { $0.attemptId == pending.attemptId }) {
+      let subject: TKMSubject = session.activeSubject
+      let provider = candidateProvider()
+      let labelled = CaptureSettings.showSystemLabels
+        || !ShownLabel.isInUnlabelledSample(pending.attemptId)
+      let shown = labelled ? ShownLabel.make(for: reviewed, asked: subject, provider: provider)
+        : nil
+      // Why there is none, when that is the sample or a blank answer (2026-11-30). The sink is
+      // not asked during the review, so never `label_unavailable` here.
+      let absence = LabelAbsence.of(reviewed, asked: subject, provider: provider,
+                                    labelEvery: CaptureSettings.showSystemLabels)
+      let card = PostReviewPairViewController(attempt: reviewed, subject: subject, shown: shown,
+                                              capture: capture, services: services,
+                                              candidateProvider: provider, duringReview: true,
+                                              absence: absence)
+      card.embedded = true
+      card.onRevealRequest = { [weak self] in self?.captureCardEyeTapped() }
+      // › leaves without recording, so it shows only while there is nothing to lose (David,
+      // 2026-11-21, after picks were lost to it).
+      card.onPicksChanged = { [weak self] picked in
+        UIView.animate(withDuration: 0.15) { self?.captureCardSkip?.alpha = picked ? 0 : 1 }
+        self?.captureCardSkip?.isUserInteractionEnabled = !picked
+      }
+      card.onReviewDone = { [weak self] moveOn, category in
+        guard let self = self else { return }
+        self.capture.classificationDismissed()
+        if category == "typo" { self.retry.typoChosen(for: pending.attemptId) }
+        self.closeCaptureCard(moveOn: moveOn)
+      }
+      showCaptureCard(card, typed: reviewed.shownText, axis: reviewed.axis)
+      return
+    }
+    let vc = AttemptAnnotationViewController(subject: session.activeSubject, attempt: pending,
+                                             capture: capture, services: services,
+                                             candidateProvider: candidateProvider())
+    vc.onDismiss = onDismiss
+    vc.push(onto: navigationController)
+  }
+
+  // MARK: - FORK-ONLY: the capture card inside the review (prototype round 6)
+
+  // David, 2026-11-21: the card after a wrong answer uses this screen's own header (×, progress,
+  // settings, the item) and answer box, laid out as when the answer is shown, with the card where
+  // the answer would be. While it shows, the answer box's left button is an eye; it shows the
+  // answer in the box and becomes (i), the item's page. The + and → are the card's to replace.
+  private var captureCard: PostReviewPairViewController?
+  private var captureCardEye: UIButton?
+  private var captureCardTyped = ""
+  private var captureCardAnswerSeen = false
+
+  private func showCaptureCard(_ card: PostReviewPairViewController, typed: String,
+                               axis _: TaskType) {
+    answerField.resignFirstResponder()
+    captureCard = card
+    captureCardTyped = typed
+    captureCardAnswerSeen = false
+    // The answer-shown layout, without showing the answer: the item shrinks to the top, the
+    // keyboard goes, and the card takes the details view's place.
+    animateSubjectDetailsView(shown: true, setupContextFunc: nil, updateFirstResponder: true)
+    subjectDetailsView.alpha = 0
+    addSynonymButton.isHidden = true
+    submitButton.isHidden = true
+    revealAnswerButton.isHidden = true
+
+    addChild(card)
+    card.view.translatesAutoresizingMaskIntoConstraints = false
+    card.view.backgroundColor = TKMStyle.Color.background
+    view.addSubview(card.view)
+    NSLayoutConstraint.activate([
+      card.view.topAnchor.constraint(equalTo: answerField.bottomAnchor, constant: 10),
+      card.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      card.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      card.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+    card.didMove(toParent: self)
+    card.view.alpha = 0
+    UIView.animate(withDuration: animationDuration) { card.view.alpha = 1 }
+
+    let eye = UIButton(configuration: .plain())
+    eye.translatesAutoresizingMaskIntoConstraints = false
+    eye.addAction(UIAction { [weak self] _ in self?.captureCardEyeTapped() }, for: .touchUpInside)
+    answerField.superview?.addSubview(eye)
+    NSLayoutConstraint.activate([
+      eye.centerYAnchor.constraint(equalTo: answerField.centerYAnchor),
+      // Where upstream's own left button sits.
+      eye.leadingAnchor.constraint(equalTo: answerField.superview!.leadingAnchor, constant: 24),
+      eye.widthAnchor.constraint(equalToConstant: 62),
+      eye.heightAnchor.constraint(equalToConstant: 62),
+    ])
+    captureCardEye = eye
+    styleCaptureCardEye()
+    showTypedInAnswerBox()
+
+    // Round 9 (David, 2026-11-21): while the card shows, › replaces the settings knob: leave
+    // without recording anything.
+    let skip = UIButton(type: .system)
+    makeHeaderButton(skip, symbol: "chevron.right", label: "Skip")
+    skip.translatesAutoresizingMaskIntoConstraints = false
+    skip.addAction(UIAction { [weak self] _ in self?.captureCard?.skipWithoutRecording() },
+                   for: .touchUpInside)
+    settingsButton.superview?.addSubview(skip)
+    NSLayoutConstraint.activate([
+      skip.centerXAnchor.constraint(equalTo: settingsButton.centerXAnchor),
+      skip.centerYAnchor.constraint(equalTo: settingsButton.centerYAnchor),
+      skip.widthAnchor.constraint(equalTo: settingsButton.widthAnchor),
+      skip.heightAnchor.constraint(equalTo: settingsButton.heightAnchor),
+    ])
+    settingsButton.alpha = 0
+    captureCardSkip = skip
+  }
+
+  private var captureCardSkip: UIButton?
+
+  /// The eye is a thin outline, the weight of upstream's (i) (David, 2026-11-21).
+  private func styleCaptureCardEye() {
+    var config = UIButton.Configuration.plain()
+    // eye.circle, a circled symbol like the (i) it becomes (David, 2026-11-21).
+    config.image = UIImage(systemName: captureCardAnswerSeen ? "info.circle" : "eye.circle",
+                           withConfiguration: UIImage.SymbolConfiguration(pointSize: 20,
+                                                                          weight: .regular))
+    config.baseForegroundColor = TKMStyle.Color.accent
+    captureCardEye?.configuration = config
+    captureCardEye?.accessibilityLabel = captureCardAnswerSeen ? "About this item"
+      : "Show the answer"
+  }
+
+  /// What was typed, faint, in the answer box; after the eye, typed → the answer.
+  private func showTypedInAnswerBox() {
+    let font = answerField.font ?? UIFont.systemFont(ofSize: 20)
+    let text = NSMutableAttributedString(string: captureCardTyped, attributes: [
+      .foregroundColor: TKMStyle.Color.accent.withAlphaComponent(captureCardAnswerSeen ? 0.8
+        : 0.45),
+      .font: font,
+    ])
+    if captureCardAnswerSeen {
+      text.addAttributes([.strikethroughStyle: NSUnderlineStyle.single.rawValue],
+                         range: NSRange(location: 0, length: text.length))
+      text.append(NSAttributedString(string: "  →  ", attributes: [
+        .foregroundColor: TKMStyle.Color.grey66, .font: font,
+      ]))
+      text.append(NSAttributedString(string: PostReviewPairViewController
+          .acceptedText(session.activeSubject, session.activeTaskType),
+        attributes: [
+          .foregroundColor: TKMStyle.Color.label,
+          .font: font,
+        ]))
+    }
+    answerField.text = ""
+    answerField.attributedPlaceholder = text
+  }
+
+  private func captureCardEyeTapped() {
+    guard captureCardAnswerSeen else {
+      captureCardAnswerSeen = true
+      // Recorded now, as what the eye shows: the asked axis's answer in the answer box, nothing
+      // else (David, 2026-11-21, after the audit).
+      var render = RevealRender()
+      render.meaningShown = session.activeTaskType == .meaning
+      render.readingShown = session.activeTaskType == .reading
+      capture.recordReveal(render, subject: session.activeSubject, showFullAnswer: false)
+      captureCard?.revealAnswer()
+      styleCaptureCardEye()
+      showTypedInAnswerBox()
+      return
+    }
+    let vc = StoryboardScene.SubjectDetails.initialScene.instantiate()
+    vc.setup(services: services, subject: session.activeSubject, showHints: false,
+             hideBackButton: false, index: 0)
+    navigationController?.pushViewController(vc, animated: true)
+  }
+
+  /// The card is done. Before the answer was seen: back to the question to type again. After it
+  /// (or Forgot): on to the next item, as → does after a wrong answer; the answer card opens
+  /// only from (i) (David, 2026-11-21).
+  private func closeCaptureCard(moveOn: Bool) {
+    captureCardEye?.removeFromSuperview()
+    captureCardEye = nil
+    captureCardSkip?.removeFromSuperview()
+    captureCardSkip = nil
+    settingsButton.alpha = 1
+    if let card = captureCard {
+      card.willMove(toParent: nil)
+      card.view.removeFromSuperview()
+      card.removeFromParent()
+    }
+    captureCard = nil
+    subjectDetailsView.alpha = 1
+    if moveOn {
+      // The eye's reveal (Forgot's too) was recorded when it happened.
+      retry.reset()
+      answerField.attributedPlaceholder = nil
+      randomTask()
+      return
+    }
+    // Back to the question to type again, as after a wrong answer.
+    animateSubjectDetailsView(shown: false, setupContextFunc: nil, updateFirstResponder: true)
+    answerField.textColor = TKMStyle.Color.accent
+    answerField.attributedPlaceholder = NSAttributedString(string: captureCardTyped, attributes: [
+      .foregroundColor: TKMStyle.Color.accent.withAlphaComponent(0.45),
+    ])
+    submitButton.setImage(forwardArrowImage, for: .normal)
+    submitButton.isHidden = false
+    submitButton.isEnabled = true
+    // The animation's end hides upstream's reveal button; put it back once it has run.
+    DispatchQueue.main.asyncAfter(deadline: .now() + animationDuration + 0.3) { [weak self] in
+      guard let self = self, self.captureCard == nil, self.subjectDetailsView.isHidden else {
+        return
+      }
+      self.revealAnswerButton.isHidden = false
+      self.revealAnswerButton.alpha = 1
+    }
   }
 
   // MARK: - Ignoring incorrect answers
@@ -1956,6 +2336,12 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   }
 
   @objc func markCorrect() {
+    if isAnkiModeActiveForCurrentTask {
+      capture.recordAnkiGrade(correct: true, subject: session.activeSubject,
+                              studyMaterials: session.activeStudyMaterials)
+    } else {
+      capture.recordOverride(how: "mark_correct", subject: session.activeSubject)
+    }
     markAnswer(.OverrideAnswerCorrect)
   }
 
@@ -1983,14 +2369,21 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   }
 
   @objc func markIncorrect() {
+    if isAnkiModeActiveForCurrentTask {
+      capture.recordAnkiGrade(correct: false, subject: session.activeSubject,
+                              studyMaterials: session.activeStudyMaterials)
+    }
     randomTask()
   }
 
   @objc func askAgain() {
+    capture.recordSkipped(via: "menu", subject: session.activeSubject,
+                          studyMaterials: session.activeStudyMaterials)
     markAnswer(.AskAgainLater)
   }
 
   @objc func exclude() {
+    capture.recordExcluded(subject: session.activeSubject)
     session.setExclude(true)
     markAnswer(.Exclude)
   }
@@ -1998,6 +2391,12 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
   @objc func addSynonym() {
     if let text = answerField.text {
       session.addSynonym(text)
+    }
+    if isAnkiModeActiveForCurrentTask {
+      capture.recordAnkiGrade(correct: true, subject: session.activeSubject,
+                              studyMaterials: session.activeStudyMaterials)
+    } else {
+      capture.recordOverride(how: "add_synonym", subject: session.activeSubject)
     }
     markAnswer(.OverrideAnswerCorrect)
   }
@@ -2085,7 +2484,9 @@ class ReviewViewController: UIViewController, UITextFieldDelegate, SubjectDelega
                                         action: #selector(revealAnswerButtonPressed),
                                         discoverabilityTitle: "Reveal answer")
         // Needs priority for the same reason as backspace above.
-        revealAnswer.wantsPriorityOverSystemBehavior = true
+        // FORK-ONLY: only while the field is locked. Our retry leaves it editable with this button
+        // showing, so priority there would take the "f" of a retyped ふ and reveal the answer.
+        revealAnswer.wantsPriorityOverSystemBehavior = isShowingWrongAnswer
         keyCommands.append(revealAnswer)
       }
     }

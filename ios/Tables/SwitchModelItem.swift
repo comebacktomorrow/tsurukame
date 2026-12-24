@@ -62,6 +62,7 @@ class SwitchModelCell: BasicModelCell {
     super.update()
 
     switchView.isOn = switchItem.isOn
+    switchView.isEnabled = switchItem.isEnabled // FORK-ONLY: rows a running test locks
     // Keep the item in step with the switch, so a reused cell shows the right state.
     // A fixed identifier means this replaces the action added for the cell's previous item.
     switchView.addAction(UIAction(identifier: kSwitchActionIdentifier) { [weak self] _ in

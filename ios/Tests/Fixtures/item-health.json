@@ -1,0 +1,651 @@
+{
+  "rules_version": "item_health_v2",
+  "about": "Golden vectors for an item's health (web/landscape/lib/health.js; the fork's ios/Capture/ItemHealth.swift). Written by bin/health-vectors from the cases in it, graded by health.js; `why` is the arithmetic, to check by hand. Both copies run every case. A changed rule is a new rules_version, made here first and copied to the fork unchanged.",
+  "cases": [
+    {
+      "name": "never wrong",
+      "why": "no score, no mistakes",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-18","axis":"meaning","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-12-18",5]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "a leech by its score, wrong today",
+      "why": "enhanced 8 / 4^1.5 = 1; one mistake today = 1 active",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":30,"meaning_incorrect":8,"meaning_current_streak":4,"meaning_max_streak":8,"reading_correct":30,"reading_incorrect":0,"reading_current_streak":30,"reading_max_streak":30}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"chronic","enhanced":1,"standard":1,"active":1}
+    },
+    {
+      "name": "a leech by its score, no mistake in the capture",
+      "why": "enhanced 1, active 0",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":30,"meaning_incorrect":8,"meaning_current_streak":4,"meaning_max_streak":8,"reading_correct":30,"reading_incorrect":0,"reading_current_streak":30,"reading_max_streak":30}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"recovering","enhanced":1,"standard":1,"active":0}
+    },
+    {
+      "name": "just under a leech, wrong today",
+      "why": "enhanced 7 / 4^1.5 = 0.875; active 1",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":30,"meaning_incorrect":7,"meaning_current_streak":4,"meaning_max_streak":8,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0.875,"standard":0.875,"active":1}
+    },
+    {
+      "name": "the score is read to three places",
+      "why": "181 / 32^1.5 = 0.99989, which is 1.000 to three places, and 1 counts",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":600,"meaning_incorrect":181,"meaning_current_streak":32,"meaning_max_streak":40,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"recovering","enhanced":1,"standard":2.024,"active":0}
+    },
+    {
+      "name": "active exactly a half",
+      "why": "left at Guru 1 (7 days), 7 days ago: 0.5^1 = 0.5, and 0.5 counts",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-13","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-13",5]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.5}
+    },
+    {
+      "name": "active just under a half",
+      "why": "the same a day older: 0.5^(8/7) = 0.453",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-12","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-12",5]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0.452862}
+    },
+    {
+      "name": "one right answer since",
+      "why": "1 / (1 + 1)^1.5 = 0.354, times a day at Master, 0.5^(1/30) = 0.977: 0.345",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-19","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-12-19",7],["2026-12-20",8]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0.345478}
+    },
+    {
+      "name": "right again the same day does not count",
+      "why": "only a later day wears a mistake down",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":1}
+    },
+    {
+      "name": "right on the other side does not count",
+      "why": "the reading was right later; the meaning mistake keeps 0.5^(1/30) = 0.977",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-19","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"reading","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-12-19",7]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.97716}
+    },
+    {
+      "name": "two faded mistakes add up",
+      "why": "a meaning and a reading, each 0.5^(14/14) = 0.5: 1 in all",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-06","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-06","axis":"reading","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-06",6]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":1}
+    },
+    {
+      "name": "three wrong in one day",
+      "why": "3 × 0.5^(14/7) = 0.75",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-06","axis":"meaning","context":"normal","outcome":"wrong","n":3}
+      ],
+      "stages": [["2026-12-06",5]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.75}
+    },
+    {
+      "name": "only a normal review counts as a mistake",
+      "why": "a retry, a primed answer, practice and a lesson quiz are left out",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"practice","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"lesson_quiz","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "only a normal review wears a mistake down",
+      "why": "practice was right today; the mistake keeps 0.5^(1/30) = 0.977",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-19","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-20","axis":"meaning","context":"practice","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-12-19",7]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.97716}
+    },
+    {
+      "name": "never passed is never a leech",
+      "why": "enhanced 8, not passed; active 1",
+      "item": {"type":"kanji","srs_stage":1,"passed":false,"burned":false,"statistics":{"meaning_correct":3,"meaning_incorrect":8,"meaning_current_streak":1,"meaning_max_streak":2,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",1]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":8,"standard":8,"active":1}
+    },
+    {
+      "name": "burned is never a leech",
+      "why": "enhanced 1, burned; no mistakes",
+      "item": {"type":"kanji","srs_stage":9,"passed":true,"burned":true,"statistics":{"meaning_correct":30,"meaning_incorrect":8,"meaning_current_streak":4,"meaning_max_streak":8,"reading_correct":30,"reading_incorrect":0,"reading_current_streak":30,"reading_max_streak":30}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":1,"standard":1,"active":0}
+    },
+    {
+      "name": "a slip after a long run is softened",
+      "why": "streak 1, best 20: a quarter of the best, 5. 9 / 5^1.5 = 0.805",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":60,"meaning_incorrect":9,"meaning_current_streak":1,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0.805,"standard":9,"active":0}
+    },
+    {
+      "name": "each side is scored alone",
+      "why": "meaning 9 / 9^1.5 = 0.333, reading 1 / 1 = 1; not 9 / 1",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":40,"meaning_incorrect":9,"meaning_current_streak":9,"meaning_max_streak":9,"reading_correct":40,"reading_incorrect":1,"reading_current_streak":1,"reading_max_streak":1}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"recovering","enhanced":1,"standard":9,"active":0}
+    },
+    {
+      "name": "a radical has no reading",
+      "why": "the side never asked is left out; meaning 2 / 1 = 2",
+      "item": {"type":"radical","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":10,"meaning_incorrect":2,"meaning_current_streak":1,"meaning_max_streak":3,"reading_correct":0,"reading_incorrect":0,"reading_current_streak":0,"reading_max_streak":0}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"recovering","enhanced":2,"standard":2,"active":0}
+    },
+    {
+      "name": "no WaniKani statistics",
+      "why": "no score, so never a leech; active 1. The phone shows no grade here",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":null},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":null,"standard":null,"active":1}
+    },
+    {
+      "name": "the stage is the first left on or after the mistake",
+      "why": "the result came the next day, at Apprentice 4 (2 days): 0.5^(2/2) = 0.5",
+      "item": {"type":"kanji","srs_stage":7,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-18","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-10",7],["2026-12-19",4],["2026-12-20",5]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.5}
+    },
+    {
+      "name": "no result since: the current stage",
+      "why": "Master (30 days), 30 days ago: 0.5",
+      "item": {"type":"kanji","srs_stage":7,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-11-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-11-10",6]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":0,"standard":0,"active":0.5}
+    },
+    {
+      "name": "too early: nine meaning answers",
+      "why": "passed, with 9 answers on the meaning: under the ten-answer minimum, so not graded",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":9,"meaning_incorrect":0,"meaning_current_streak":9,"meaning_max_streak":9,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"too_early","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "too early: nine reading answers",
+      "why": "a kanji is asked both sides; 9 readings is too few",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":8,"reading_incorrect":1,"reading_current_streak":2,"reading_max_streak":5}},
+      "answers": [
+        {"day":"2026-12-20","axis":"reading","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"too_early","enhanced":0.354,"standard":0.354,"active":1}
+    },
+    {
+      "name": "too early outranks a leech score",
+      "why": "enhanced 8 / 1 = 8 and wrong today, but 9 meaning answers: too early",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":1,"meaning_incorrect":8,"meaning_current_streak":1,"meaning_max_streak":2,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",4]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"too_early","enhanced":8,"standard":8,"active":1}
+    },
+    {
+      "name": "ten on each side is enough",
+      "why": "the minimum is ten: graded as usual",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":10,"meaning_incorrect":0,"meaning_current_streak":10,"meaning_max_streak":10,"reading_correct":10,"reading_incorrect":0,"reading_current_streak":10,"reading_max_streak":10}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "a radical needs only its meaning",
+      "why": "ten meaning answers and no reading side",
+      "item": {"type":"radical","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":10,"meaning_incorrect":0,"meaning_current_streak":10,"meaning_max_streak":10,"reading_correct":0,"reading_incorrect":0,"reading_current_streak":0,"reading_max_streak":0}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "a kana-only word needs only its meaning",
+      "why": "nine meanings: too early, whatever its reading counts",
+      "item": {"type":"kana_vocabulary","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":9,"meaning_incorrect":0,"meaning_current_streak":9,"meaning_max_streak":9,"reading_correct":0,"reading_incorrect":0,"reading_current_streak":0,"reading_max_streak":0}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"too_early","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "not passed: graded as before",
+      "why": "the minimum is for passed items; active 1",
+      "item": {"type":"kanji","srs_stage":2,"passed":false,"burned":false,"statistics":{"meaning_correct":2,"meaning_incorrect":1,"meaning_current_streak":1,"meaning_max_streak":1,"reading_correct":2,"reading_incorrect":0,"reading_current_streak":2,"reading_max_streak":2}},
+      "answers": [
+        {"day":"2026-12-20","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-20",2]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"trouble","enhanced":1,"standard":1,"active":1}
+    },
+    {
+      "name": "burned: graded as before",
+      "why": "the minimum is for items still reviewed",
+      "item": {"type":"kanji","srs_stage":9,"passed":true,"burned":true,"statistics":{"meaning_correct":5,"meaning_incorrect":0,"meaning_current_streak":5,"meaning_max_streak":5,"reading_correct":5,"reading_incorrect":0,"reading_current_streak":5,"reading_max_streak":5}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "hidden statistics: graded as before",
+      "why": "no lifetime counts to go by",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":3,"meaning_incorrect":0,"meaning_current_streak":3,"meaning_max_streak":3,"reading_correct":3,"reading_incorrect":0,"reading_current_streak":3,"reading_max_streak":3,"hidden":1}},
+      "answers": [],
+      "stages": [],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0}
+    },
+    {
+      "name": "Apprentice 1 fades in hours",
+      "why": "stage 1 is 0.17 days, one day ago: 0.5^(1/0.17) = 0.017",
+      "item": {"type":"kanji","srs_stage":1,"passed":true,"burned":false,"statistics":{"meaning_correct":20,"meaning_incorrect":0,"meaning_current_streak":20,"meaning_max_streak":20,"reading_correct":20,"reading_incorrect":0,"reading_current_streak":20,"reading_max_streak":20}},
+      "answers": [
+        {"day":"2026-12-19","axis":"meaning","context":"normal","outcome":"wrong","n":1}
+      ],
+      "stages": [["2026-12-19",1]],
+      "last_day": "2026-12-20",
+      "expect": {"grade":"healthy","enhanced":0,"standard":0,"active":0.016953}
+    },
+    {
+      "name": "資本 (vocabulary)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"vocabulary","srs_stage":7,"passed":true,"burned":false,"statistics":{"meaning_correct":21,"meaning_incorrect":5,"meaning_current_streak":3,"meaning_max_streak":5,"reading_correct":21,"reading_incorrect":0,"reading_current_streak":21,"reading_max_streak":21,"hidden":0}},
+      "answers": [
+        {"day":"2026-09-24","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-24","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-09-24","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-01","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-01","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-14","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-11-14","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-11-14","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-11-21","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-21","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-05","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-05","axis":"reading","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-09-24",5],["2026-10-01",6],["2026-10-15",7],["2026-11-14",5],["2026-11-21",6],["2026-12-05",7]],
+      "expect": {"grade":"healthy","enhanced":0.962,"standard":0.962,"active":0.005463}
+    },
+    {
+      "name": "域 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"kanji","srs_stage":5,"passed":true,"burned":false,"statistics":{"meaning_correct":74,"meaning_incorrect":13,"meaning_current_streak":4,"meaning_max_streak":15,"reading_correct":74,"reading_incorrect":25,"reading_current_streak":3,"reading_max_streak":7,"hidden":0}},
+      "answers": [
+        {"day":"2026-09-25","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-09-25","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-09-25","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-25","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-25","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-09-25","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-26","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-09-26","axis":"reading","context":"normal","outcome":"wrong","n":2},
+        {"day":"2026-09-26","axis":"reading","context":"retry","outcome":"ok","n":2},
+        {"day":"2026-09-27","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-09-27","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-27","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-27","axis":"meaning","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-09-27","axis":"reading","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-09-27","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-27","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-28","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-28","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-09-28","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-28","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-28","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-28","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-29","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-29","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-30","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-30","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-09","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-09","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-22","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-11-22","axis":"meaning","context":"primed","outcome":"wrong","n":2},
+        {"day":"2026-11-22","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-11-22","axis":"meaning","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-11-22","axis":"reading","context":"primed","outcome":"wrong","n":2},
+        {"day":"2026-11-22","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-11-29","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-29","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-13","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-13","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-13","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-13","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-15","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-15","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-12-15","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-15","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-16","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-16","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-18","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-18","axis":"reading","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-09-25",3],["2026-09-26",1],["2026-09-27",1],["2026-09-28",1],["2026-09-29",3],["2026-09-30",4],["2026-10-02",5],["2026-10-09",6],["2026-10-23",7],["2026-11-22",5],["2026-11-29",6],["2026-12-13",4],["2026-12-15",3],["2026-12-16",4],["2026-12-18",5]],
+      "expect": {"grade":"recovering","enhanced":4.811,"standard":4.811,"active":0.030837}
+    },
+    {
+      "name": "罪 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"kanji","srs_stage":6,"passed":true,"burned":false,"statistics":{"meaning_correct":151,"meaning_incorrect":13,"meaning_current_streak":9,"meaning_max_streak":53,"reading_correct":151,"reading_incorrect":70,"reading_current_streak":5,"reading_max_streak":6,"hidden":0}},
+      "answers": [
+        {"day":"2026-09-27","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-27","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-27","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-09-27","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-09-28","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-28","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-30","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-30","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-30","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-01","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-01","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-01","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-02","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-02","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-10-03","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-03","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-03","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-03","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-03","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-04","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-04","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-04","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-05","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-05","axis":"meaning","context":"practice","outcome":"ok","n":2},
+        {"day":"2026-10-05","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-05","axis":"reading","context":"practice","outcome":"ok","n":2},
+        {"day":"2026-10-06","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-06","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-08","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-08","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-15","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-16","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-16","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-16","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-17","axis":"meaning","context":"normal","outcome":"wrong","n":2},
+        {"day":"2026-10-17","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-10-17","axis":"meaning","context":"retry","outcome":"ok","n":3},
+        {"day":"2026-10-17","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-17","axis":"reading","context":"primed","outcome":"wrong","n":2},
+        {"day":"2026-10-17","axis":"reading","context":"retry","outcome":"ok","n":3},
+        {"day":"2026-10-17","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-10-18","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-18","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-18","axis":"reading","context":"normal","outcome":"wrong","n":2},
+        {"day":"2026-10-18","axis":"reading","context":"retry","outcome":"ok","n":2},
+        {"day":"2026-10-18","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-10-19","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-19","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-19","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-20","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-10-20","axis":"reading","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-10-21","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-21","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-30","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-10-30","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-30","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-30","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-30","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-10-31","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-31","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-31","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-31","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-11-01","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-01","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-11-01","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-11-01","axis":"reading","context":"normal","outcome":"wrong","n":2},
+        {"day":"2026-11-01","axis":"reading","context":"retry","outcome":"ok","n":2},
+        {"day":"2026-11-01","axis":"reading","context":"retry","outcome":"wrong","n":2},
+        {"day":"2026-11-02","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-11-02","axis":"reading","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-11-04","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-04","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-06","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-11-06","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-11-06","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-11-07","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-07","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-09","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-09","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-16","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-16","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-30","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-11-30","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-11-30","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-11-30","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-02","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-02","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-02","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-02","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-03","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-03","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-05","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-05","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-05","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-05","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-06","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-06","axis":"meaning","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-06","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-06","axis":"reading","context":"primed","outcome":"wrong","n":2},
+        {"day":"2026-12-06","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-12-06","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-12-07","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-07","axis":"meaning","context":"primed","outcome":"ok","n":2},
+        {"day":"2026-12-07","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-07","axis":"reading","context":"primed","outcome":"ok","n":2},
+        {"day":"2026-12-07","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-08","axis":"meaning","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-12-08","axis":"reading","context":"normal","outcome":"ok","n":2},
+        {"day":"2026-12-09","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-09","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-09","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-09","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-09","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-12-09","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-12-10","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-10","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-12","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-12","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-19","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-19","axis":"reading","context":"normal","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-09-27",3],["2026-09-28",4],["2026-09-30",3],["2026-10-01",2],["2026-10-02",1],["2026-10-03",1],["2026-10-04",2],["2026-10-05",3],["2026-10-06",4],["2026-10-08",5],["2026-10-15",3],["2026-10-16",2],["2026-10-17",1],["2026-10-18",1],["2026-10-19",1],["2026-10-20",2],["2026-10-21",4],["2026-10-23",5],["2026-10-30",3],["2026-10-31",2],["2026-11-01",1],["2026-11-02",2],["2026-11-04",4],["2026-11-06",3],["2026-11-07",4],["2026-11-09",5],["2026-11-16",6],["2026-11-30",4],["2026-12-02",3],["2026-12-03",4],["2026-12-05",3],["2026-12-06",2],["2026-12-07",1],["2026-12-08",2],["2026-12-09",2],["2026-12-10",4],["2026-12-12",5],["2026-12-19",6]],
+      "expect": {"grade":"recovering","enhanced":6.261,"standard":6.261,"active":0.000045}
+    },
+    {
+      "name": "去 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"kanji","srs_stage":6,"passed":true,"burned":false,"statistics":{"meaning_correct":51,"meaning_incorrect":4,"meaning_current_streak":29,"meaning_max_streak":29,"reading_correct":51,"reading_incorrect":16,"reading_current_streak":2,"reading_max_streak":8,"hidden":0}},
+      "answers": [
+        {"day":"2026-10-24","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-24","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-24","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-24","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-11-07","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-07","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-11-07","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-12-07","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-07","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-07","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-07","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-12-14","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-14","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-14","axis":"reading","context":"retry","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-10-24",6],["2026-11-07",7],["2026-12-07",5],["2026-12-14",6]],
+      "expect": {"grade":"chronic","enhanced":5.657,"standard":5.657,"active":1.448775}
+    },
+    {
+      "name": "識 (kanji)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"kanji","srs_stage":8,"passed":true,"burned":false,"statistics":{"meaning_correct":41,"meaning_incorrect":7,"meaning_current_streak":6,"meaning_max_streak":8,"reading_correct":41,"reading_incorrect":5,"reading_current_streak":13,"reading_max_streak":13,"hidden":0}},
+      "answers": [
+        {"day":"2026-09-24","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"primed","outcome":"wrong","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-09-24","axis":"reading","context":"retry","outcome":"wrong","n":1},
+        {"day":"2026-10-08","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-08","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-08","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-10","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-10","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-10","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-11","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-11","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-11","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-12","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-12","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-13","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-13","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-15","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-22","axis":"meaning","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-10-22","axis":"meaning","context":"retry","outcome":"ok","n":1},
+        {"day":"2026-10-22","axis":"reading","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-23","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-25","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-10-25","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-01","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-01","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-15","axis":"meaning","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-11-15","axis":"reading","context":"normal","outcome":"ok","n":1},
+        {"day":"2026-12-15","axis":"meaning","context":"primed","outcome":"ok","n":1},
+        {"day":"2026-12-15","axis":"reading","context":"normal","outcome":"wrong","n":1},
+        {"day":"2026-12-15","axis":"reading","context":"primed","outcome":"ok","n":1}
+      ],
+      "stages": [["2026-09-24",6],["2026-10-08",4],["2026-10-10",3],["2026-10-11",2],["2026-10-12",3],["2026-10-13",4],["2026-10-15",5],["2026-10-22",3],["2026-10-23",4],["2026-10-25",5],["2026-11-01",6],["2026-11-15",7],["2026-12-15",8]],
+      "expect": {"grade":"trouble","enhanced":0.476,"standard":0.476,"active":0.972031}
+    },
+    {
+      "name": "一 (radical)",
+      "why": "David's own, from sink-20261220T101030Z.sqlite",
+      "real": true,
+      "last_day": "2026-12-20",
+      "item": {"type":"radical","srs_stage":9,"passed":true,"burned":true,"statistics":{"meaning_correct":17,"meaning_incorrect":4,"meaning_current_streak":6,"meaning_max_streak":6,"reading_correct":17,"reading_incorrect":0,"reading_current_streak":17,"reading_max_streak":17,"hidden":0}},
+      "answers": [],
+      "stages": [],
+      "expect": {"grade":"healthy","enhanced":0.272,"standard":0.272,"active":0}
+    }
+  ]
+}

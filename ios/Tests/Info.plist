@@ -18,5 +18,7 @@
 	<string>1.37</string>
 	<key>CFBundleVersion</key>
 	<string>1165</string>
+	<key>ForkPrivateDir</key>
+	<string>$(FORK_PRIVATE_DIR)</string>
 </dict>
 </plist>

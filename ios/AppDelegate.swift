@@ -29,6 +29,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
                    didFinishLaunchingWithOptions _: [UIApplication.LaunchOptionsKey: Any]? = nil)
     -> Bool {
     Settings.migrate()
+    CaptureSettings.clearSwitchesSetEarly() // FORK-ONLY: the running tests' dates
     Screenshotter.setUp()
 
     if #available(iOS 16.2, *) {

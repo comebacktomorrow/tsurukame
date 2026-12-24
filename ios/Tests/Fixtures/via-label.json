@@ -1,0 +1,448 @@
+{
+  "rules_version": "via_label_v1",
+  "about": "Why a mix-up with no direct link happened, and the lens wedge it joins. Every item, reading, link and cosine is made up. For items a and b, in either order, expect is the first rule that fits, or null for none (it stays under the circle, 'no link'). A radical stands for the kanji in items with the same characters. links holds relation types between two items either way round, and cosines the closest pair of accepted meanings; a pair not listed has none. null means the data is missing: no link table, or no vectors. The rules, in order, are in docs/ITEM-HISTORY.md.",
+  "wedges": {"look": "look", "same": "words", "word": "words", "ending": "sound", "sound": "sound", "meaning": "meaning"},
+  "cases": [
+    {
+      "name": "look: listed look-alikes, through a word's kanji",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲まる", "kanji": [1], "readings": []}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["visually_similar"]}],
+      "cosines": [],
+      "expect": {"reason": "look", "wedge": "look"}
+    },
+    {
+      "name": "look: near in shape with the same part in the same place",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲まる", "kanji": [1], "readings": []}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["shape_neighbour", "same_slot_part"]}],
+      "cosines": [],
+      "expect": {"reason": "look", "wedge": "look"}
+    },
+    {
+      "name": "look: near in shape alone is not enough",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲まる", "kanji": [1], "readings": []}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["shape_neighbour"]}],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "look: the same part in the same place alone is not enough",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲まる", "kanji": [1], "readings": []}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["same_slot_part"]}],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "look: a similar part is not the same part",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲まる", "kanji": [1], "readings": []}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["shape_neighbour", "similar_slot_part", "shared_component"]}],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "look: any kanji of one with any of the other",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 4, "type": "kanji", "characters": "丁", "words": [], "readings": ["ちょう"]},
+        {"id": 10, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []},
+        {"id": 11, "type": "word", "characters": "丙丁", "kanji": [3, 4], "readings": []}
+      ],
+      "links": [{"a": 2, "b": 4, "types": ["visually_similar"]}],
+      "cosines": [],
+      "expect": {"reason": "look", "wedge": "look"}
+    },
+    {
+      "name": "look: a radical stands for the kanji written the same",
+      "a": 1, "b": 20,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 20, "type": "radical", "characters": "乙"}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["visually_similar"]}],
+      "cosines": [],
+      "expect": {"reason": "look", "wedge": "look"}
+    },
+    {
+      "name": "look: a radical that is only a picture stands for none",
+      "a": 1, "b": 21,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 21, "type": "radical", "characters": ""}
+      ],
+      "links": [{"a": 1, "b": 2, "types": ["visually_similar"]}],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "same: a radical and a word using its kanji",
+      "a": 20, "b": 10,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 20, "type": "radical", "characters": "甲"},
+        {"id": 10, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "same", "wedge": "words"}
+    },
+    {
+      "name": "word: two kanji in one word",
+      "a": 1, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [30], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [30], "readings": ["おつ"]},
+        {"id": 30, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "word", "wedge": "words"}
+    },
+    {
+      "name": "word: a word with one kanji, and a kanji",
+      "a": 10, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [30], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [30], "readings": ["おつ"]},
+        {"id": 30, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []},
+        {"id": 10, "type": "word", "characters": "甲る", "kanji": [1], "readings": []}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "word", "wedge": "words"}
+    },
+    {
+      "name": "word: not when an item has two kanji",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [30], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [30], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 30, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []},
+        {"id": 10, "type": "word", "characters": "甲る", "kanji": [1], "readings": []},
+        {"id": 11, "type": "word", "characters": "乙丙", "kanji": [2, 3], "readings": []}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "ending: readings two edits apart",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲れる", "kanji": [1], "readings": ["あばれる"]},
+        {"id": 11, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["やぶれる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "ending", "wedge": "sound"}
+    },
+    {
+      "name": "ending: three edits is too far",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲れる", "kanji": [1], "readings": ["あばれる"]},
+        {"id": 11, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["こぼたれる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "ending: another ending, two edits apart",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲れる", "kanji": [1], "readings": ["あばれる"]},
+        {"id": 11, "type": "word", "characters": "乙える", "kanji": [2], "readings": ["やばえる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "ending: hiragana throughout has no ending",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 10, "type": "word", "characters": "あばる", "kanji": [], "readings": ["あばる"]},
+        {"id": 11, "type": "word", "characters": "さむる", "kanji": [], "readings": ["さむる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "ending: katakana is not one",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 10, "type": "word", "characters": "甲ル", "kanji": [1], "readings": ["あばる"]},
+        {"id": 11, "type": "word", "characters": "乙ル", "kanji": [2], "readings": ["さむる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "ending: only what follows the last kanji counts",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 10, "type": "word", "characters": "甲り乙わせる", "kanji": [1, 2], "readings": ["かりさわせる"]},
+        {"id": 11, "type": "word", "characters": "丙わせる", "kanji": [3], "readings": ["かりわせる"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "ending", "wedge": "sound"}
+    },
+    {
+      "name": "sound: one edit, three kana",
+      "a": 5, "b": 6,
+      "items": [
+        {"id": 5, "type": "kanji", "characters": "戊", "words": [], "readings": ["しょう"]},
+        {"id": 6, "type": "kanji", "characters": "己", "words": [], "readings": ["ひょう"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "sound", "wedge": "sound"}
+    },
+    {
+      "name": "sound: two edits is too far",
+      "a": 5, "b": 6,
+      "items": [
+        {"id": 5, "type": "kanji", "characters": "戊", "words": [], "readings": ["しょう"]},
+        {"id": 6, "type": "kanji", "characters": "己", "words": [], "readings": ["ひょく"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "sound: two kana each say little",
+      "a": 5, "b": 6,
+      "items": [
+        {"id": 5, "type": "kanji", "characters": "戊", "words": [], "readings": ["かい"]},
+        {"id": 6, "type": "kanji", "characters": "己", "words": [], "readings": ["さい"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "sound: only the longer needs three kana",
+      "a": 5, "b": 6,
+      "items": [
+        {"id": 5, "type": "kanji", "characters": "戊", "words": [], "readings": ["かい"]},
+        {"id": 6, "type": "kanji", "characters": "己", "words": [], "readings": ["かいう"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "sound", "wedge": "sound"}
+    },
+    {
+      "name": "sound: any reading of each",
+      "a": 5, "b": 6,
+      "items": [
+        {"id": 5, "type": "kanji", "characters": "戊", "words": [], "readings": ["まつ", "しょう"]},
+        {"id": 6, "type": "kanji", "characters": "己", "words": [], "readings": ["ひょう", "ぬ"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": {"reason": "sound", "wedge": "sound"}
+    },
+    {
+      "name": "meaning: 0.70 is close enough",
+      "a": 1, "b": 3,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 1, "b": 3, "cosine": 0.7}],
+      "expect": {"reason": "meaning", "wedge": "meaning"}
+    },
+    {
+      "name": "meaning: just under is not",
+      "a": 1, "b": 3,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 1, "b": 3, "cosine": 0.699}],
+      "expect": null
+    },
+    {
+      "name": "order: look before everything",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 10, "type": "word", "characters": "甲乙れる", "kanji": [1, 2], "readings": ["あばれる"]},
+        {"id": 11, "type": "word", "characters": "甲丙れる", "kanji": [1, 3], "readings": ["あばれる"]}
+      ],
+      "links": [{"a": 2, "b": 3, "types": ["visually_similar"]}],
+      "cosines": [{"a": 10, "b": 11, "cosine": 0.9}],
+      "expect": {"reason": "look", "wedge": "look"}
+    },
+    {
+      "name": "order: then same",
+      "a": 10, "b": 11,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 10, "type": "word", "characters": "甲乙れる", "kanji": [1, 2], "readings": ["あばれる"]},
+        {"id": 11, "type": "word", "characters": "甲丙れる", "kanji": [1, 3], "readings": ["あばれる"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 10, "b": 11, "cosine": 0.9}],
+      "expect": {"reason": "same", "wedge": "words"}
+    },
+    {
+      "name": "order: then word",
+      "a": 12, "b": 13,
+      "items": [
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [30], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [30], "readings": ["へい"]},
+        {"id": 30, "type": "word", "characters": "乙丙", "kanji": [2, 3], "readings": []},
+        {"id": 12, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["あばれる"]},
+        {"id": 13, "type": "word", "characters": "丙れる", "kanji": [3], "readings": ["あばれる"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 12, "b": 13, "cosine": 0.9}],
+      "expect": {"reason": "word", "wedge": "words"}
+    },
+    {
+      "name": "order: then ending",
+      "a": 12, "b": 13,
+      "items": [
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 12, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["あばれる"]},
+        {"id": 13, "type": "word", "characters": "丙れる", "kanji": [3], "readings": ["あばれる"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 12, "b": 13, "cosine": 0.9}],
+      "expect": {"reason": "ending", "wedge": "sound"}
+    },
+    {
+      "name": "order: then sound",
+      "a": 12, "b": 13,
+      "items": [
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 12, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["あばれる"]},
+        {"id": 13, "type": "word", "characters": "丙る", "kanji": [3], "readings": ["あばれる"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 12, "b": 13, "cosine": 0.9}],
+      "expect": {"reason": "sound", "wedge": "sound"}
+    },
+    {
+      "name": "order: then meaning",
+      "a": 12, "b": 13,
+      "items": [
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]},
+        {"id": 12, "type": "word", "characters": "乙れる", "kanji": [2], "readings": ["あばれる"]},
+        {"id": 13, "type": "word", "characters": "丙る", "kanji": [3], "readings": []}
+      ],
+      "links": [],
+      "cosines": [{"a": 12, "b": 13, "cosine": 0.9}],
+      "expect": {"reason": "meaning", "wedge": "meaning"}
+    },
+    {
+      "name": "no link table: only look goes",
+      "a": 1, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [30], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [30], "readings": ["おつ"]},
+        {"id": 30, "type": "word", "characters": "甲乙", "kanji": [1, 2], "readings": []}
+      ],
+      "links": null,
+      "cosines": [{"a": 1, "b": 2, "cosine": 0.9}],
+      "expect": {"reason": "word", "wedge": "words"}
+    },
+    {
+      "name": "no vectors: only meaning goes",
+      "a": 1, "b": 3,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 3, "type": "kanji", "characters": "丙", "words": [], "readings": ["へい"]}
+      ],
+      "links": [],
+      "cosines": null,
+      "expect": null
+    },
+    {
+      "name": "nothing fits",
+      "a": 1, "b": 2,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]},
+        {"id": 2, "type": "kanji", "characters": "乙", "words": [], "readings": ["おつ"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "an item that is not there",
+      "a": 1, "b": 99,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]}
+      ],
+      "links": [],
+      "cosines": [],
+      "expect": null
+    },
+    {
+      "name": "an item with itself",
+      "a": 1, "b": 1,
+      "items": [
+        {"id": 1, "type": "kanji", "characters": "甲", "words": [], "readings": ["こう"]}
+      ],
+      "links": [],
+      "cosines": [{"a": 1, "b": 1, "cosine": 1.0}],
+      "expect": null
+    }
+  ]
+}

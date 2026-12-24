@@ -1,0 +1,35 @@
+{
+  "note": "The contract for the `trial` event, step S0 of MIGRATION-PLAN.md (japanese-apps/docs). It lists names and allowed values, not meanings: the meanings are in the plan, section 2. Identical in practice-sink and sumi-kanji; each repo's test holds its legacyToTrial and its vectors to it. A change here is a change to the contract.",
+  "trial_v": 1,
+  "envelope": {
+    "required": ["v", "id", "ts", "device", "producer", "kind"],
+    "optional": ["day"],
+    "kind": "trial"
+  },
+  "common": {
+    "trial_v": "the integer 1",
+    "link": "one of enums.link, or null (null only for a converted writing, whose cue was never recorded)",
+    "direction": "one of enums.direction, or null (null for a writing that copied a ghost)",
+    "mode": "one of enums.mode",
+    "cue": "{ subject_id: integer or null, facet: string or null }, or null when the cue was not recorded",
+    "target": "{ subject_id: integer or null, facet: string or null }; a writing may add char",
+    "correct": "true, false, or null (skipped, or not scored)",
+    "help": "number, or null",
+    "source": "{ kind: one of enums.source_kind, group?, seed? }, or null",
+    "timing": "{ t0: an ISO instant, ...every other value in ms from t0 }, or null",
+    "from_legacy": "only on converted lines: { kind: 'answer' or 'writing', v, line_sha256: SHA-256 hex of the legacy line's text, derived?: for a writing, whether correct was derived from its strokes }"
+  },
+  "enums": {
+    "link": ["meaning", "reading", "construction", "stroke"],
+    "direction": ["from-form", "to-form"],
+    "mode": ["typed", "chosen", "assembled", "drawn", "reported"],
+    "source_kind": ["current", "deck", "auto", "plan", "probe", "confusion"]
+  },
+  "reserved": ["trial_v", "link", "direction", "mode", "cue", "target", "correct", "help", "source", "timing", "from_legacy"],
+  "reserved_note": "A producer's own field may not use these names (help is the one name a legacy line already uses, with the same meaning, and is carried as written). Everything else a producer wrote stays on the line, flat, under its own name.",
+  "producer_fields_added": {
+    "writing": ["order_ok: boolean, beside correct, only where the order verdict was derived from the strokes"]
+  },
+  "legacy_kinds": ["answer", "writing"],
+  "unchanged_kinds": "every kind that is not answer or writing, and a trial, comes back from legacyToTrial unchanged"
+}

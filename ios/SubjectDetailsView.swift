@@ -169,6 +169,11 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
   // Items that are hidden, and will be shown when the Show All button is pressed.
   private var hiddenIndexPaths = [IndexPath]()
 
+  // FORK-ONLY (attempt capture): what the last update() put on screen, and a callback for when
+  // "Show all information" is used.
+  private(set) var lastRender = RevealRender()
+  var onShowAllFields: (() -> Void)?
+
   // Button that shows all the hiddenIndexPaths.
   private var showAllButton: IndexPath?
 
@@ -437,6 +442,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if subject.componentSubjectIds.isEmpty {
       return
     }
+    lastRender.addChips(ids: subject.componentSubjectIds)
     let item = SubjectCollectionModelItem(subjects: subject.componentSubjectIds,
                                           fontSize: kFontSize,
                                           localCachingClient: services.localCachingClient,
@@ -474,6 +480,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       modelItems.append(subjectTile(subject))
     }
     if modelItems.count > 0 {
+      lastRender.addRows(modelItems.map { $0.subject }, via: "similar")
       model.add(section: "Visually Similar Kanji")
       for modelItem in modelItems {
         model.add(modelItem)
@@ -503,6 +510,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       a.level < b.level
     }
 
+    lastRender.addRows(subjects, via: "used_in")
     model.add(section: "Used in")
     for subject in subjects {
       model.add(subjectTile(subject))
@@ -577,6 +585,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if hiddenIndexPaths.isEmpty {
       return
     }
+    onShowAllFields?()
 
     // Deletes need to happen before insertions.
     performBatchUpdates {
@@ -690,6 +699,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if self.hiddenIndexPaths.isEmpty {
       return
     }
+    lastRender.hidesUntilExpanded = true
 
     for indexPath in self.hiddenIndexPaths {
       model.setIndexPath(indexPath, hidden: true)
@@ -700,6 +710,45 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
                             fontSize: kFontSize) { [weak self] in
         self?.showAllFields()
       })
+  }
+
+  /// FORK-ONLY (docs/ITEM-HISTORY.md). Whether this item page was reached by browsing rather than
+  /// from a review; its screen says so before update(). Off, as inside the review screen, the page
+  /// is as it was until `ItemHistory.everywhereFrom`.
+  var isBrowsing = false
+
+  private func showsItemStats(_: TKMAssignment?) -> Bool {
+    // An item with no assignment is locked, and its card says so.
+    Settings.showStatsSection && ItemHistory.mayShow(browsing: isBrowsing)
+  }
+
+  /// FORK-ONLY: the Stats card, after Meaning and Reading, in place of upstream's Stats at the end;
+  /// while Recovery holds the item its countdown is Recovery's, in place of the Recovery section.
+  private func addItemStats(_ subject: TKMSubject, assignment: TKMAssignment?, task _: ReviewItem?,
+                            toModel model: MutableTableModel) {
+    guard showsItemStats(assignment) else { return }
+    let history = ItemHistory(subject: subject, assignment: assignment,
+                              client: services.localCachingClient, browsing: isBrowsing)
+    ItemStatsCard.add(history, to: model) { [weak self] in
+      guard let self = self, let page = self.subjectDelegate as? UIViewController else { return }
+      ItemHistoryViewController.open(subject, services: self.services, from: page)
+    }
+  }
+
+  /// FORK-ONLY (F4): the Recovery section, below Stats: when the item came in, the last session
+  /// and what's next (`StackScreens.custodyLines`), while recovery holds it. Recovery on only.
+  private func addCustody(_ subject: TKMSubject, toModel model: MutableTableModel) {
+    guard CaptureSettings.recoveryOn, let store = CaptureStore.shared,
+          let state = CustodyPlans.states(store: store)
+          .first(where: { $0.subjectId == subject.id && $0.hold }) else { return }
+    let lines = StackScreens.custodyLines(state, now: Date())
+    guard !lines.isEmpty else { return }
+    model.add(section: "Recovery", footer: StackScreens.custodyFooter)
+    for line in lines {
+      let item = BasicModelItem(style: .subtitle, title: line.title, subtitle: line.detail)
+      item.numberOfSubtitleLines = 0
+      model.add(item)
+    }
   }
 
   private func addArtwork(_ subject: TKMSubject, _ model: MutableTableModel) {
@@ -734,6 +783,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     model.useSectionHeaderHeightFromView = true
 
     readingItem = nil
+    lastRender = RevealRender()
     studyMaterialsChanged = false
     if studyMaterials != nil {
       self.studyMaterials = studyMaterials
@@ -759,6 +809,8 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     let readingAttempted = task?.answeredReading == true || task?.answer.readingWrong == true
     let meaningShown = !isReview || meaningAttempted
     let readingShown = !isReview || readingAttempted
+    lastRender.meaningShown = meaningShown
+    lastRender.readingShown = readingShown
     let optionsShown = !isReview && subject.subjectType == .vocabulary && Settings
       .allowExcludeItems
 
@@ -770,6 +822,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
 
     if subject.hasRadical {
       let meanings = addMeanings(subject, studyMaterials: studyMaterials, toModel: model)
+      addItemStats(subject, assignment: assignment, task: task, toModel: model) // FORK-ONLY
 
       let mnemonic = addExplanation(model: model, title: "Mnemonic", text: subject.radical.mnemonic,
                                     note: meaningNote,
@@ -792,6 +845,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if subject.hasKanji {
       let meanings = addMeanings(subject, studyMaterials: studyMaterials, toModel: model)
       let readings = addReadings(subject, studyMaterials: studyMaterials, toModel: model)
+      addItemStats(subject, assignment: assignment, task: task, toModel: model) // FORK-ONLY
 
       addComponents(subject, title: "Radicals", toModel: model)
 
@@ -826,6 +880,7 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
     if subject.hasVocabulary {
       let meanings = addMeanings(subject, studyMaterials: studyMaterials, toModel: model)
       let readings = addReadings(subject, studyMaterials: studyMaterials, toModel: model)
+      addItemStats(subject, assignment: assignment, task: task, toModel: model) // FORK-ONLY
 
       addComponents(subject, title: "Kanji", toModel: model)
 
@@ -861,9 +916,12 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
       addWordFrequency(subject, toModel: model)
     }
 
+    // FORK-ONLY (F4): an item in custody gets its Custody section above the stats. Outside a
+    // review only; nothing for anything else, the control arm included (it never reaches here).
     // Your progress, SRS level, next review, first started, reached guru
-    let statsShown = assignment != nil && Settings.showStatsSection
-    if statsShown || alwaysShowLevel {
+    let itemStatsShown = showsItemStats(assignment) // FORK-ONLY: the Stats card replaces these
+    let statsShown = assignment != nil && Settings.showStatsSection && !itemStatsShown
+    if statsShown || (alwaysShowLevel && !itemStatsShown) {
       model.add(section: "Stats")
       model.add(BasicModelItem(style: .value1, title: "WaniKani Level",
                                subtitle: String(subject.level)))
@@ -897,6 +955,10 @@ class SubjectDetailsView: UITableView, SubjectChipDelegate {
 
       // TODO: When possible in the API, add a resurrect button.
     }
+
+    // FORK-ONLY (F4): below the stats, an item in recovery says how it came in, what happened
+    // last and what's next.
+    if task == nil, !itemStatsShown { addCustody(subject, toModel: model) }
 
     if optionsShown {
       _ = addOptions(subject, studyMaterials: studyMaterials, toModel: model)

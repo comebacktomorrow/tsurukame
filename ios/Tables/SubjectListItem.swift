@@ -33,6 +33,15 @@ class SubjectListItem: TableModelItem {
   let dateProvider: DateProvider
   var detail = Detail.stage
   var showAnswers = true
+  /// FORK-ONLY (2026-11-30): the level under the stage too, as search shows it. Without an
+  /// assignment the chip already says it.
+  var showLevel = false
+  /// FORK-ONLY (2026-12-21): the level as a number before the tile, as the review summary's Missed
+  /// rows show it, so the summary's Recovery rows line up with them.
+  var leadingLevel = false
+  /// FORK-ONLY (F4): the line under the stage on a stack's list (`StackScreens.Entry`), with a
+  /// custody item's sessions as dots.
+  var stackNote: StackScreens.Entry?
 
   init(subject: TKMSubject, assignment: TKMAssignment?, delegate: SubjectDelegate,
        dateProvider: DateProvider = SystemDateProvider()) {
@@ -82,6 +91,13 @@ class SubjectListCell: TableModelCell {
   private let stageBadgeBackground = UIView()
   // Which step within the stage the subject is at (Apprentice 1-4, Guru 1-2), on the circle's edge.
   private let stageNumber = UILabel()
+  // FORK-ONLY (D68): Recovery's sessions as a segmented ring around the badge.
+  private let recoveryRing = RecoveryRingView()
+  // FORK-ONLY (2026-12-21): a small tick in a circle at the badge's top left, opposite the stage
+  // number, once Recovery's three sessions are done.
+  private let finishedTick = UIImageView()
+  private let levelLabel = UILabel()
+  private var rowLeading: NSLayoutConstraint!
   private let whenLabel = UILabel()
 
   override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
@@ -143,12 +159,34 @@ class SubjectListCell: TableModelCell {
     stageNumber.clipsToBounds = true
     stageNumber.translatesAutoresizingMaskIntoConstraints = false
     stageBadgeBackground.addSubview(stageNumber)
+    recoveryRing.translatesAutoresizingMaskIntoConstraints = false
+    recoveryRing.isHidden = true
+    stageBadgeBackground.insertSubview(recoveryRing, at: 0)
+    finishedTick.image = UIImage(systemName: "checkmark.circle.fill",
+                                 withConfiguration: UIImage.SymbolConfiguration(pointSize: 11,
+                                                                                weight: .bold))
+    finishedTick.tintColor = CaptureUI.green
+    finishedTick.backgroundColor = TKMStyle.Color.cellBackground
+    finishedTick.layer.cornerRadius = 7
+    finishedTick.clipsToBounds = true
+    finishedTick.isHidden = true
+    finishedTick.translatesAutoresizingMaskIntoConstraints = false
+    stageBadgeBackground.addSubview(finishedTick)
+    levelLabel.font = .preferredFont(forTextStyle: .subheadline)
+    levelLabel.textColor = TKMStyle.Color.grey33
+    levelLabel.isHidden = true
+    levelLabel.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+    let levelWidth = levelLabel.widthAnchor
+      .constraint(greaterThanOrEqualToConstant: UIFontMetrics.default.scaledValue(for: 24))
+    levelWidth.priority = UILayoutPriority(999) // hidden, the stack view collapses it
+    levelWidth.isActive = true
     let trailing = UIStackView(arrangedSubviews: [chip, stageBadgeBackground, whenLabel])
     trailing.axis = .vertical
     trailing.alignment = .trailing
     trailing.spacing = 4
 
-    let row = UIStackView(arrangedSubviews: [tile, text, trailing])
+    let row = UIStackView(arrangedSubviews: [levelLabel, tile, text, trailing])
+    rowLeading = row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16)
     row.alignment = .center
     row.spacing = 12
     row.translatesAutoresizingMaskIntoConstraints = false
@@ -174,6 +212,15 @@ class SubjectListCell: TableModelCell {
       stageBadge.centerYAnchor.constraint(equalTo: stageBadgeBackground.centerYAnchor),
       stageBadge.widthAnchor.constraint(equalToConstant: 24),
       stageBadge.heightAnchor.constraint(equalToConstant: 24),
+      finishedTick.widthAnchor.constraint(equalToConstant: 14),
+      finishedTick.heightAnchor.constraint(equalToConstant: 14),
+      finishedTick.centerXAnchor.constraint(equalTo: stageBadgeBackground.leadingAnchor,
+                                            constant: 3),
+      finishedTick.centerYAnchor.constraint(equalTo: stageBadgeBackground.topAnchor, constant: 3),
+      recoveryRing.centerXAnchor.constraint(equalTo: stageBadgeBackground.centerXAnchor),
+      recoveryRing.centerYAnchor.constraint(equalTo: stageBadgeBackground.centerYAnchor),
+      recoveryRing.widthAnchor.constraint(equalToConstant: 34),
+      recoveryRing.heightAnchor.constraint(equalToConstant: 34),
       stageNumber.widthAnchor.constraint(equalToConstant: 14),
       stageNumber.heightAnchor.constraint(equalToConstant: 14),
       stageNumber.centerXAnchor.constraint(equalTo: stageBadgeBackground.trailingAnchor,
@@ -193,7 +240,7 @@ class SubjectListCell: TableModelCell {
       placeholders.centerYAnchor.constraint(equalTo: text.centerYAnchor),
       row.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 10),
       row.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -10),
-      row.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+      rowLeading,
       row.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
     ])
   }
@@ -219,7 +266,10 @@ class SubjectListCell: TableModelCell {
     }
     readingLabel.isHidden = (readingLabel.text ?? "").isEmpty
     readingPlaceholder.isHidden = readingLabel.isHidden
-    meaningPlaceholderWidth.constant = min(150, max(48, CGFloat(meaning.count) * 7))
+    // A stack's note is wider than the usual "Review now": keep the placeholder narrow there so
+    // the note isn't cut short.
+    let widest: CGFloat = item.stackNote == nil ? 150 : 80
+    meaningPlaceholderWidth.constant = min(widest, max(48, CGFloat(meaning.count) * 7))
 
     updateColors()
     updateWhen()
@@ -340,6 +390,35 @@ class SubjectListCell: TableModelCell {
   // Under the chip on the remaining list: what's next on the way to Guru. Anything that can be
   // done now is in the accent colour.
   private func updateWhen() {
+    // FORK-ONLY (D68): the ring, for an item Recovery holds, in any list.
+    let ring = item.stackNote.flatMap { note in
+      note.sessionResults ?? note.sessionsDone.map { Array(repeating: "", count: $0) }
+    } ?? CustodyPlans.ring[item.subject.id]
+    recoveryRing.isHidden = ring == nil || stageBadgeBackground.isHidden
+    recoveryRing.results = ring ?? []
+    finishedTick.isHidden = recoveryRing.isHidden ||
+      (ring?.count ?? 0) < LeechRules.Custody.sessions
+    levelLabel.isHidden = !item.leadingLevel
+    // In line with the summary's Missed rows, which sit on the cell's margins.
+    rowLeading.constant = item.leadingLevel ? max(16, contentView.layoutMargins.left) : 16
+    levelLabel.text = "\(item.subject.level)"
+    if let note = item.stackNote {
+      whenLabel.isHidden = note.note.isEmpty
+      let color = note.now ? TKMStyle.Color.accent : TKMStyle.Color.grey33
+      let font = UIFont.systemFont(ofSize: 12, weight: note.now ? .bold : .regular)
+      let text = NSMutableAttributedString()
+      text.append(NSAttributedString(string: note.note,
+                                     attributes: [.foregroundColor: color, .font: font]))
+      whenLabel.attributedText = text
+      return
+    }
+    if item.showLevel, item.assignment != nil {
+      whenLabel.isHidden = false
+      whenLabel.text = "Level \(item.subject.level)"
+      whenLabel.textColor = TKMStyle.Color.grey33
+      whenLabel.font = UIFont.systemFont(ofSize: 12)
+      return
+    }
     guard item.detail == .remaining, let assignment = item.assignment else {
       whenLabel.isHidden = true
       return
