@@ -40,6 +40,11 @@ class CreditsViewController: SettingsTableViewController, TKMViewController {
            description: "Visually similar kanji, from the databases in mwil's " +
              "WaniKani userscripts.",
            url: "https://github.com/mwil/wanikani-userscripts/tree/master/wanikani-similar-kanji"),
+    Credit(title: "KanjiVG",
+           description: "The strokes of the kanji on the drawing screen, and what tells " +
+             "look-alikes apart there. KanjiVG is copyright Ulrich Apel, and is used under " +
+             "CC BY-SA 3.0.",
+           url: "https://kanjivg.tagaini.net"),
   ]
 
   private var model: TableModel?

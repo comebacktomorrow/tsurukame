@@ -260,6 +260,14 @@ class CaptureSettingsViewController: SettingsTableViewController, TKMViewControl
             services), animated: true)
         })
     }
+    // The drawing screen's own log (Draw/): never pushed, so this is the only way out of the phone.
+    let drawings = DrawStore.shared?.count ?? 0
+    model.add(BasicModelItem(style: .subtitle, title: "Export drawings",
+                             subtitle: drawings == 0 ? "None yet"
+                               : "\(drawings), kept on this phone only",
+                             accessoryType: .none) { [unowned self] in
+        if drawings > 0 { didTapExportDrawings() }
+      })
   }
 
   // MARK: - Review stacks (F3)
@@ -1179,10 +1187,19 @@ class CaptureSettingsViewController: SettingsTableViewController, TKMViewControl
 
   private func didTapShareEverything() {
     guard let store = store else { return }
-    let name = "capture-all-\(CaptureStore.day(for: Date())).jsonl"
+    share("capture-all") { _ = try store.writeEverything(to: $0) }
+  }
+
+  private func didTapExportDrawings() {
+    share("drawings") { try DrawStore.shared?.writeEverything(to: $0) }
+  }
+
+  /// Writes a file named for today and opens the share sheet on it.
+  private func share(_ prefix: String, write: (URL) throws -> Void) {
+    let name = "\(prefix)-\(CaptureStore.day(for: Date())).jsonl"
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
     do {
-      _ = try store.writeEverything(to: url)
+      try write(url)
     } catch {
       let c = UIAlertController(title: "Could not write the file",
                                 message: String(describing: error), preferredStyle: .alert)

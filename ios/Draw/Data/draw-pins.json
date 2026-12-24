@@ -1,0 +1,18 @@
+{
+  "format": "draw_pins_v1",
+  "repository": "sumi-kanji",
+  "commit": "20c67b83a4a0cded5a1b015d77ce11610c2613e7",
+  "sources": {
+    "public/js/assess.js": "12e007f1e1b112a521e15180a199cd5b55c7127e622983679a81b1a578c9061b",
+    "public/js/tells.js": "02467f82f908b055f12068d8c3d45b4905d9deb28c624f669a607e17fc57da93",
+    "public/js/lookalike.js": "ae0225316d7d2f656fbfd9c4ab5de0697f7830763e45a4663276e795a83afe7b",
+    "public/data/tells.json": "0f8ec33b5a5b129bb7b382f13b25ca1f3fca946e14fce0594cf56e78f3d25695",
+    "public/data/catalogue.json": "49dfb4ff669f9d03eb3940c3cbcbf3ff9a76c031365cb00b6530cd92a84af65e",
+    "tools/.cache/kanjivg.xml.gz": "b36579789775ea912d5e98356bf243f54fb953fa3b58a16c2d6995f252e2a3e2"
+  },
+  "files": {
+    "draw-judge.js": "1629412fc559ac10100f7a7d61a3edd631555bd5af7ee2844c69b7d9fbf643d2",
+    "draw-strokes.json": "6fcf40f11334c987aa80346112a612bc060d83ff7e05212505ce51d86cbff6da",
+    "draw-tells.json": "0f8ec33b5a5b129bb7b382f13b25ca1f3fca946e14fce0594cf56e78f3d25695"
+  }
+}

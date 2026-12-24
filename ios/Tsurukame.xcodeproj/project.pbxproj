@@ -7,6 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		9D7CEA23BD506E0D116CDC3E /* DrawData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42500249F5B733DF7378EC90 /* DrawData.swift */; };
+		AF2DD7EB38E897F599ED0600 /* DrawData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42500249F5B733DF7378EC90 /* DrawData.swift */; };
+		36F6D6B0FBE81F1DA2745137 /* DrawEligibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62AC528C71FE76EFB381C4CD /* DrawEligibility.swift */; };
+		FD41B480F3962F90CAB5E740 /* DrawEligibility.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62AC528C71FE76EFB381C4CD /* DrawEligibility.swift */; };
+		78378E0AB113493DB52C6118 /* DrawEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = C09C72BAA5647728C7247444 /* DrawEngine.swift */; };
+		B213A6FFD2CE07A6BEF9B08C /* DrawInk.swift in Sources */ = {isa = PBXBuildFile; fileRef = 233302C6BC0CB987461E12AF /* DrawInk.swift */; };
+		77AA80FAD662F44360263353 /* DrawJudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D498942BC4577716813096AF /* DrawJudge.swift */; };
+		9A5AC8C8449E920561DD59EB /* DrawJudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D498942BC4577716813096AF /* DrawJudge.swift */; };
+		980E6AB7B1C80DD320D160D7 /* DrawPair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B048BBC77BFBCA80A3052F6 /* DrawPair.swift */; };
+		EE6DC05F5899A586C6B06BF8 /* DrawPair.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B048BBC77BFBCA80A3052F6 /* DrawPair.swift */; };
+		402B1729E9D4EE8269113652 /* DrawSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB933EB3D38C3DDA967ACCF6 /* DrawSession.swift */; };
+		4B16B3028E749F6F6EBAF2BF /* DrawSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB933EB3D38C3DDA967ACCF6 /* DrawSession.swift */; };
+		7FECE772693E5859547B646E /* DrawStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4B2791464EF900CA38659D /* DrawStore.swift */; };
+		C4CEB648C2040C2807BCA4BD /* DrawStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF4B2791464EF900CA38659D /* DrawStore.swift */; };
+		EF4D4E46380AB33EDAEF3D10 /* DrawViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F5679378DCDF2D96083F46 /* DrawViewController.swift */; };
+		D38B1C3E55DFE78CE366ECE8 /* draw-judge.js in Resources */ = {isa = PBXBuildFile; fileRef = 7EB6CC72EB65ECB0AC9495D1 /* draw-judge.js */; };
+		6419865097C868FC1F6F7630 /* draw-pins.json in Resources */ = {isa = PBXBuildFile; fileRef = D3B8C15FFAF363C56BE5C317 /* draw-pins.json */; };
+		07A5828CFF4E7AF4B668C0E2 /* draw-strokes.json in Resources */ = {isa = PBXBuildFile; fileRef = 49D112725B86BA1A43D320DA /* draw-strokes.json */; };
+		103F93EDCB3FFD594CA0AD7F /* draw-tells.json in Resources */ = {isa = PBXBuildFile; fileRef = 979A7B31CB486606F5DD6636 /* draw-tells.json */; };
+		03DB04E6851A7F6FBB47B3CF /* DrawTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D546CF0CFA031BE9EC3D3F2 /* DrawTest.swift */; };
 		0A65DE527C90094AD96EDBCA /* ReviewStacksTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220DAD0691398458C39FD268 /* ReviewStacksTest.swift */; };
 		64F3FE8DE851940DD629C84B /* Reinforcement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41D1BE66CF76161A4F3C1A8 /* Reinforcement.swift */; };
 		DD7ED34F604A4D35D106AB09 /* Reinforcement.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41D1BE66CF76161A4F3C1A8 /* Reinforcement.swift */; };
@@ -493,6 +513,20 @@
 
 /* Begin PBXFileReference section */
 		6DAE2C0B513145BB786AB1DA /* MadeUpSubjects.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MadeUpSubjects.swift; sourceTree = "<group>"; };
+		42500249F5B733DF7378EC90 /* DrawData.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawData.swift; sourceTree = "<group>"; };
+		62AC528C71FE76EFB381C4CD /* DrawEligibility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawEligibility.swift; sourceTree = "<group>"; };
+		C09C72BAA5647728C7247444 /* DrawEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawEngine.swift; sourceTree = "<group>"; };
+		233302C6BC0CB987461E12AF /* DrawInk.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawInk.swift; sourceTree = "<group>"; };
+		D498942BC4577716813096AF /* DrawJudge.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawJudge.swift; sourceTree = "<group>"; };
+		9B048BBC77BFBCA80A3052F6 /* DrawPair.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawPair.swift; sourceTree = "<group>"; };
+		BB933EB3D38C3DDA967ACCF6 /* DrawSession.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawSession.swift; sourceTree = "<group>"; };
+		AF4B2791464EF900CA38659D /* DrawStore.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawStore.swift; sourceTree = "<group>"; };
+		12F5679378DCDF2D96083F46 /* DrawViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawViewController.swift; sourceTree = "<group>"; };
+		7EB6CC72EB65ECB0AC9495D1 /* draw-judge.js */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.javascript; path = "draw-judge.js"; sourceTree = "<group>"; };
+		D3B8C15FFAF363C56BE5C317 /* draw-pins.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "draw-pins.json"; sourceTree = "<group>"; };
+		49D112725B86BA1A43D320DA /* draw-strokes.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "draw-strokes.json"; sourceTree = "<group>"; };
+		979A7B31CB486606F5DD6636 /* draw-tells.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = "draw-tells.json"; sourceTree = "<group>"; };
+		0D546CF0CFA031BE9EC3D3F2 /* DrawTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = DrawTest.swift; sourceTree = "<group>"; };
 		ED733F4FF942472420C11BDC /* CandidateProviderTest.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CandidateProviderTest.swift; sourceTree = "<group>"; };
 		2F54C2162356894B83F51A06 /* CandidateProvider.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CandidateProvider.swift; sourceTree = "<group>"; };
 		09E7C7DEE6AF06C761C57AEC /* AttemptAnnotationViewController.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AttemptAnnotationViewController.swift; sourceTree = "<group>"; };
@@ -932,6 +966,34 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		15293A6DBA33527AB0116367 /* Draw */ = {
+			isa = PBXGroup;
+			children = (
+				597785B42D26AD183EECA7A5 /* Data */,
+				42500249F5B733DF7378EC90 /* DrawData.swift */,
+				62AC528C71FE76EFB381C4CD /* DrawEligibility.swift */,
+				C09C72BAA5647728C7247444 /* DrawEngine.swift */,
+				233302C6BC0CB987461E12AF /* DrawInk.swift */,
+				D498942BC4577716813096AF /* DrawJudge.swift */,
+				9B048BBC77BFBCA80A3052F6 /* DrawPair.swift */,
+				BB933EB3D38C3DDA967ACCF6 /* DrawSession.swift */,
+				AF4B2791464EF900CA38659D /* DrawStore.swift */,
+				12F5679378DCDF2D96083F46 /* DrawViewController.swift */,
+			);
+			path = Draw;
+			sourceTree = "<group>";
+		};
+		597785B42D26AD183EECA7A5 /* Data */ = {
+			isa = PBXGroup;
+			children = (
+				7EB6CC72EB65ECB0AC9495D1 /* draw-judge.js */,
+				D3B8C15FFAF363C56BE5C317 /* draw-pins.json */,
+				49D112725B86BA1A43D320DA /* draw-strokes.json */,
+				979A7B31CB486606F5DD6636 /* draw-tells.json */,
+			);
+			path = Data;
+			sourceTree = "<group>";
+		};
 		361CFA46037B47D3659127FD /* Fixtures */ = {
 			isa = PBXGroup;
 			children = (
@@ -1081,6 +1143,7 @@
 			isa = PBXGroup;
 			children = (
 				B5B4B5D578DBE3B22CE2BC35 /* Capture */,
+				15293A6DBA33527AB0116367 /* Draw */,
 				440B4578A77F46F3A062857C /* ReviewLiveActivityAttributes.swift */,
 				4D98C0A554BA4721900AE006 /* ReviewLiveActivityManager.swift */,
 				EA7BE7127395450EA14A274A /* ReviewLiveActivityWidget.swift */,
@@ -1348,6 +1411,7 @@
 				F0C1A0DE0000000000000104 /* PublicModelTest.swift */,
 				F0C1A0DE0000000000000101 /* NoTestPlanTest.swift */,
 				F0C1A0DE0000000000000100 /* PrivateFixtures.swift */,
+				0D546CF0CFA031BE9EC3D3F2 /* DrawTest.swift */,
 				6BEF7A40A5124AA5B6C95A93 /* HomeHealthTest.swift */,
 				56DE72F19F3855A9B8A8F54A /* ReviewBoxesTest.swift */,
 				BB5E3B5CC3EEE3137095C272 /* PracticeSessionTest.swift */,
@@ -1729,6 +1793,10 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D38B1C3E55DFE78CE366ECE8 /* draw-judge.js in Resources */,
+				6419865097C868FC1F6F7630 /* draw-pins.json in Resources */,
+				07A5828CFF4E7AF4B668C0E2 /* draw-strokes.json in Resources */,
+				103F93EDCB3FFD594CA0AD7F /* draw-tells.json in Resources */,
 				636A63E4238A5D6B00902269 /* VacationModeView.xib in Resources */,
 				63C4EA602C258817003D3C0B /* SubjectsByCategory.storyboard in Resources */,
 				63A5598727E5947300E7BBCB /* FullRefreshOverlayView.xib in Resources */,
@@ -2125,6 +2193,15 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				9D7CEA23BD506E0D116CDC3E /* DrawData.swift in Sources */,
+				36F6D6B0FBE81F1DA2745137 /* DrawEligibility.swift in Sources */,
+				78378E0AB113493DB52C6118 /* DrawEngine.swift in Sources */,
+				B213A6FFD2CE07A6BEF9B08C /* DrawInk.swift in Sources */,
+				77AA80FAD662F44360263353 /* DrawJudge.swift in Sources */,
+				980E6AB7B1C80DD320D160D7 /* DrawPair.swift in Sources */,
+				402B1729E9D4EE8269113652 /* DrawSession.swift in Sources */,
+				7FECE772693E5859547B646E /* DrawStore.swift in Sources */,
+				EF4D4E46380AB33EDAEF3D10 /* DrawViewController.swift in Sources */,
 				2601344A357BD0E6F2691280 /* LessonPacing.swift in Sources */,
 				67CA3437124FADF463552D50 /* PacingRules.swift in Sources */,
 				8F688AB67A9AECCB7C6FDCE9 /* PracticeDoneViewController.swift in Sources */,
@@ -2363,6 +2440,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AF2DD7EB38E897F599ED0600 /* DrawData.swift in Sources */,
+				FD41B480F3962F90CAB5E740 /* DrawEligibility.swift in Sources */,
+				9A5AC8C8449E920561DD59EB /* DrawJudge.swift in Sources */,
+				EE6DC05F5899A586C6B06BF8 /* DrawPair.swift in Sources */,
+				4B16B3028E749F6F6EBAF2BF /* DrawSession.swift in Sources */,
+				C4CEB648C2040C2807BCA4BD /* DrawStore.swift in Sources */,
+				03DB04E6851A7F6FBB47B3CF /* DrawTest.swift in Sources */,
 				4769B6F8CB329F0AB720CC19 /* PacingRulesTest.swift in Sources */,
 				8AC7C843FCF241918E1B8E20 /* LessonPacing.swift in Sources */,
 				991AFD8FBE4256DC29412171 /* PacingRules.swift in Sources */,
