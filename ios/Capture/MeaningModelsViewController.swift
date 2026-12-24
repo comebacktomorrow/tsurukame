@@ -119,9 +119,10 @@ class MeaningModelsViewController: SettingsTableViewController, TKMViewControlle
                                            fetchedData: fetchedData, hasData: hasData))
     let choice = MeaningModels.choice
     model.add(RingModelItem(style: .subtitle, title: "Off",
-                            subtitle: CaptureSettings.pushEnabled || MeaningBundle.source ==
-                              .downloaded ? "Those few wait for the server" :
-                              "Those few get no label",
+                            subtitle: MeaningModels.offDetail(
+                              sending: CaptureSettings.pushEnabled,
+                              fromServer: hasData && MeaningBundle.source == .downloaded
+                            ),
                             accessoryType: choice == nil ? .checkmark : .none) { [unowned self] in
         MeaningModels.choice = nil
         rerender()

@@ -101,6 +101,12 @@ enum MeaningModels {
       what + " A model does nothing without the meaning data, which this app doesn't have."
   }
 
+  /// The Off row's second line. `fromServer`: the meaning data here came from a server, so there is
+  /// one, though sending may be off.
+  static func offDetail(sending: Bool, fromServer: Bool) -> String {
+    sending || fromServer ? "Those few wait for the server" : "Those few get no label"
+  }
+
   private static let githubDetail = "From GitHub over Wi-Fi: about 65 MB. Labels most of the few " +
     "meanings the data can't."
   private static let githubBesideSink = "For a server without a small model of its own. About " +
